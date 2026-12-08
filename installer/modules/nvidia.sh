@@ -18,6 +18,7 @@ LU_PKGS_NVIDIA_SB=(akmods mokutil)   # Fedora packages, only with Secure Boot on
 LU_NVIDIA_REPO=rpmfusion-nonfree-nvidia-driver
 LU_NVIDIA_CERT=/etc/pki/akmods/certs/public_key.der
 LU_NVIDIA_CHOICE=""
+LU_NVIDIA_KERNEL=""
 
 # True when the PCI bus has an NVIDIA display controller (VGA, 3D or other).
 nvidia_gpu() {
@@ -90,6 +91,20 @@ nvidia_repo_on() {
     changed "turned on the $LU_NVIDIA_REPO repository (keeps the NVIDIA driver updated)"
 }
 
+# The driver is built for the newest kernel, so the system must be fully up to
+# date first (RPM Fusion's advice). A partial update can also break the boot
+# image for a new kernel (seen in the test VM: zstd tool and library out of
+# step). Only before the first driver install, so re-runs change nothing.
+nvidia_update_system() {
+    if rpm -q --quiet "${LU_PKGS_NVIDIA[@]}"; then
+        ok "NVIDIA driver packages are installed (system update skipped)"
+        return 0
+    fi
+    say "    updating the system first (the driver is built for the newest kernel); this can take a while..."
+    run sudo dnf -y --refresh --setopt=install_weak_deps=False upgrade
+    changed "updated the system before installing the NVIDIA driver"
+}
+
 # True when the machine booted with Secure Boot on.
 nvidia_secure_boot_on() {
     local var
@@ -118,6 +133,7 @@ nvidia_build() {
     if modinfo -k "$kernel" -F version nvidia >/dev/null 2>&1 \
         && { (( ! sb )) || [[ -n "$(modinfo -k "$kernel" -F signer nvidia 2>/dev/null)" ]]; }; then
         ok "NVIDIA driver is built for kernel $kernel"
+        LU_NVIDIA_KERNEL="$kernel"
         return 0
     fi
     say "    building the NVIDIA driver for kernel $kernel; this takes a few minutes..."
@@ -125,6 +141,18 @@ nvidia_build() {
     modinfo -k "$kernel" -F version nvidia >/dev/null 2>&1 \
         || die "the NVIDIA driver did not build for kernel $kernel (see the log, and /var/cache/akmods/nvidia/)"
     changed "built the NVIDIA driver for kernel $kernel"
+    LU_NVIDIA_KERNEL="$kernel"
+}
+
+# The driver only helps if the computer starts the kernel it was built for.
+nvidia_default_kernel() {
+    local kernel="$1" default
+    default="$(sudo grubby --default-kernel 2>/dev/null || true)"
+    if [[ -z "$default" || "$default" == "/boot/vmlinuz-$kernel" ]]; then
+        ok "the computer starts kernel $kernel by default"
+        return 0
+    fi
+    note "Your computer starts ${default#/boot/vmlinuz-} by default, but the NVIDIA driver is built for kernel $kernel. Check the log for a failed boot image (dracut), run 'sudo dnf upgrade', and run the installer again."
 }
 
 # The signing key must be enrolled once, which needs you at the screen.
@@ -151,12 +179,14 @@ mod_nvidia() {
     nvidia_secure_boot_on && sb=1
     pkg_install "${LU_PKGS_NVIDIA_REPO[@]}"
     nvidia_repo_on
+    nvidia_update_system
     if (( sb )); then
         pkg_install "${LU_PKGS_NVIDIA_SB[@]}"
         nvidia_signing_key
     fi
     pkg_install "${LU_PKGS_NVIDIA[@]}"
     nvidia_build "$sb"
+    nvidia_default_kernel "$LU_NVIDIA_KERNEL"
     if (( sb )); then nvidia_key_enrolled; fi
     if (( LU_CHANGES > before )); then
         note "The NVIDIA driver is installed and starts after a restart. It is not tested on real hardware yet; if the screen stays black, see docs/installer.md (NVIDIA)."

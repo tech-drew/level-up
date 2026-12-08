@@ -145,10 +145,11 @@ Not tested on real hardware yet. The test VM has no NVIDIA card, so only the par
 - **What "yes" does:**
   1. Installs `fedora-workstation-repositories` (Fedora's package with the RPM Fusion NVIDIA repository's definition, turned off). The signing key comes from Fedora's `distribution-gpg-keys`.
   2. Turns on one repository, `rpmfusion-nonfree-nvidia-driver`, with `dnf config-manager setopt` (written to `/etc/dnf/repos.override.d/`). No other RPM Fusion repository is turned on.
-  3. Installs `akmod-nvidia` (builds the driver for each kernel) and `xorg-x11-drv-nvidia-cuda` (`nvidia-smi`, and video encoding for OBS). These pull in `kernel-devel` and the Wayland EGL libraries.
-  4. With Secure Boot on: installs `akmods` and `mokutil` (Fedora) and makes the driver's signing key (`kmodgenca`) before the first build, so the driver is signed.
-  5. Builds the driver for the newest installed kernel (`akmods`), so the first restart already has it.
-  6. With Secure Boot on, until the key is enrolled, says how to do that once: `sudo mokutil --import /etc/pki/akmods/certs/public_key.der`, pick a one-time password, restart, choose "Enroll MOK" on the blue screen. Until then the open driver is used.
+  3. The first time only: updates the whole system (`dnf upgrade`), as RPM Fusion advises, so the driver is built for the newest kernel and no half-updated libraries break the new kernel's boot image.
+  4. Installs `akmod-nvidia` (builds the driver for each kernel) and `xorg-x11-drv-nvidia-cuda` (`nvidia-smi`, and video encoding for OBS). These pull in `kernel-devel` and the Wayland EGL libraries.
+  5. With Secure Boot on (before step 4): installs `akmods` and `mokutil` (Fedora) and makes the driver's signing key (`kmodgenca`) before the first build, so the driver is signed.
+  6. Builds the driver for the newest installed kernel (`akmods`), so the first restart already has it, and checks that the computer starts that kernel by default.
+  7. With Secure Boot on, until the key is enrolled, says how to do that once: `sudo mokutil --import /etc/pki/akmods/certs/public_key.der`, pick a one-time password, restart, choose "Enroll MOK" on the blue screen. Until then the open driver is used.
 - **Updates:** the NVIDIA repository stays on, so normal system updates (`sudo dnf upgrade`) keep the driver matched to new kernels, and `akmods` rebuilds it at boot after a kernel update. This is the one extra repository Level-Up keeps on, and only on machines where you chose the NVIDIA driver.
 - **Sway:** `level-up-session` adds `--unsupported-gpu` when the NVIDIA driver is loaded. RPM Fusion's package keeps `nouveau` from loading (kernel arguments), and the driver's display mode (`nvidia-drm.modeset`) is on by default.
 - **If the screen stays black** after the restart: press Ctrl+Alt+F3 for a text console (or use SSH), log in, and check `journalctl -b -u akmods` and `sudo dmesg | grep -i nvidia`. To use the open driver again, go back as below.
