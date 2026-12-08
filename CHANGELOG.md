@@ -6,6 +6,18 @@
 - Initial development began around July 2025. Early changes from the first couple of months were not consistently documented, as the project was not yet being actively tracked.
 - I'm new to GitHub, Linux, scripting and programming, so this changelog format may evolve as I learn.
 
+## 2026-12-07 23:45 - Optional NVIDIA driver (milestone M2)
+
+When the installer finds an NVIDIA graphics card, it asks whether to install NVIDIA's own driver. Not tested on real hardware yet.
+
+### Added:
+- `installer/modules/nvidia.sh`: only with an NVIDIA card and your yes (or `LEVEL_UP_NVIDIA=yes`). Turns on RPM Fusion's `rpmfusion-nonfree-nvidia-driver` repository, and only that one, using Fedora's own definition of it (`fedora-workstation-repositories`). The repository stays on so normal system updates keep the driver matched to new kernels. The first time, it updates the whole system (as RPM Fusion advises), then installs `akmod-nvidia` and `xorg-x11-drv-nvidia-cuda`, builds the driver for the newest kernel, and checks that the computer starts that kernel. With Secure Boot on, it makes the driver's signing key before the build and explains the one-time key enrollment.
+- NVIDIA tests in `tests/installer/run.sh` (a fake PCI bus and fake Secure Boot state). In the test VM, a fake NVIDIA card was used to check that the repository is turned on, the driver installs and builds, a re-run changes nothing, and the VM still starts to the desktop.
+
+### Updated:
+- `install.sh`: modules can ask their questions before anything is installed, so the rest runs unattended.
+- `docs/installer.md`, `INSTALL.md`, `README.md` and `docs/compatibility-and-security-disclaimer.md`: the NVIDIA option and its one extra repository.
+
 ## 2026-12-07 23:00 - One-line installer and Sway desktop (milestone M2)
 
 One command now turns a fresh Fedora Server 45 install into the themed Level-Up Sway desktop, using only Fedora's own repositories. Running it again changes nothing. Design: `docs/installer.md`.

@@ -176,7 +176,7 @@ t_refuse_root() {
 t_install_args() {
     local out rc=0
     out="$(bash "$ROOT/install.sh" --list)"
-    [[ "$out" == $'packages\nfonts\nlogin\ndesktop\ntheme\napps'* ]] \
+    [[ "$out" == $'packages\nfonts\nlogin\ndesktop\ntheme\napps\nnvidia' ]] \
         && pass "install.sh --list prints the modules in order" || fail "--list: $out"
     out="$(bash "$ROOT/install.sh" --only nope 2>&1)" || rc=$?
     (( rc != 0 )) && [[ "$out" == *"no module 'nope'"* ]] \
@@ -337,7 +337,7 @@ t_package_names() {
         # shellcheck source=/dev/null
         source "$f"
     done
-    all=("${LU_PKGS_DESKTOP[@]}" "${LU_PKGS_TERMINAL[@]}" "${LU_PKGS_FONTS[@]}" "${LU_PKGS_LOGIN[@]}" "${LU_PKGS_APPS[@]}")
+    all=("${LU_PKGS_DESKTOP[@]}" "${LU_PKGS_TERMINAL[@]}" "${LU_PKGS_FONTS[@]}" "${LU_PKGS_LOGIN[@]}" "${LU_PKGS_APPS[@]}" "${LU_PKGS_NVIDIA_REPO[@]}" "${LU_PKGS_NVIDIA_SB[@]}")
     names="$(dnf -q repoquery --qf '%{name} %{repoid}\n' "${all[@]}" 2>/dev/null | sort -u)"
     bad=""
     for p in "${all[@]}"; do
@@ -349,6 +349,92 @@ t_package_names() {
     else
         fail "unknown packages:${bad:- none}; other repositories: ${repos:-none}"
     fi
+    # The NVIDIA driver packages come from RPM Fusion's NVIDIA driver repository only.
+    # Its definition is Fedora's fedora-workstation-repositories (not installed by default).
+    if ! grep -q "^${LU_NVIDIA_REPO}[[:space:]]" <<<"$(dnf -q repolist --all 2>/dev/null || true)"; then
+        skip "NVIDIA package names (install fedora-workstation-repositories to check them)"
+        return
+    fi
+    names="$(dnf -q repoquery --repo="$LU_NVIDIA_REPO" --qf '%{name}\n' "${LU_PKGS_NVIDIA[@]}" 2>/dev/null | sort -u)"
+    bad=""
+    for p in "${LU_PKGS_NVIDIA[@]}"; do
+        grep -qx "$p" <<<"$names" || bad+=" $p"
+    done
+    [[ -z "$bad" ]] && pass "all ${#LU_PKGS_NVIDIA[@]} NVIDIA package names exist in $LU_NVIDIA_REPO" \
+        || fail "not in $LU_NVIDIA_REPO:$bad"
+}
+
+# ---------------------------------------------------------------- nvidia module
+
+# A fake PCI bus with one device. Prints its folder.
+fake_pci() {
+    local d="$WORK/pci-$1/0000:01:00.0"
+    mkdir -p "$d"
+    printf '%s\n' "$2" > "$d/vendor"
+    printf '%s\n' "$3" > "$d/class"
+    dirname "$d"
+}
+
+# Run bash code with lib.sh and the nvidia module loaded, in home <h>, with the
+# fake PCI bus <pci>, no terminal (setsid), and rpm reporting nothing installed.
+# Prints the output, then "choice=<answer> changes=<n>".
+in_nvidia() {
+    local h="$1" pci="$2" code="$3"
+    env -u XDG_CONFIG_HOME -u XDG_DATA_HOME -u XDG_STATE_HOME -u XDG_CACHE_HOME \
+        HOME="$h" LU_RUN_ID=test LU_PCI_ROOT="$pci" LU_EFIVARS="${LU_EFIVARS:-/nonexistent}" \
+        setsid -w bash -c 'set -Eeuo pipefail; source "$1/installer/lib.sh"
+            source "$1/installer/modules/nvidia.sh"; rpm() { return 1; }; eval "$2"
+            echo "choice=${LU_NVIDIA_CHOICE:-} changes=$LU_CHANGES"' _ "$ROOT" "$code" < /dev/null 2>&1
+}
+
+t_nvidia() {
+    local vga gpu3d audio other h out r
+    if ! have setsid; then skip "nvidia module (setsid not here)"; return; fi
+    vga="$(fake_pci vga 0x10de 0x030000)"
+    gpu3d="$(fake_pci 3d 0x10de 0x030200)"
+    audio="$(fake_pci audio 0x10de 0x040300)"
+    other="$(fake_pci other 0x1af4 0x030000)"
+    out=""
+    for r in "$vga" "$gpu3d" "$audio" "$other"; do
+        out+="$(in_nvidia "$(home_for nvidia-detect)" "$r" 'nvidia_gpu && echo yes || echo no' | sed -n 1p) "
+    done
+    [[ "$out" == "yes yes no no " ]] \
+        && pass "nvidia: finds NVIDIA display cards (VGA and 3D), not NVIDIA audio or other cards" \
+        || fail "nvidia detection: $out"
+
+    out="$(in_nvidia "$(home_for nvidia-none)" "$other" 'ask_nvidia; mod_nvidia')"
+    [[ "$out" == "choice= changes=0" ]] \
+        && pass "nvidia: with no NVIDIA card it asks nothing and changes nothing" || fail "nvidia none: $out"
+
+    out="$(LEVEL_UP_NVIDIA=maybe in_nvidia "$(home_for nvidia-bad)" "$vga" 'ask_nvidia')" || true
+    [[ "$out" == *"must be yes or no"* && "$out" != *changes=* ]] \
+        && pass "nvidia: LEVEL_UP_NVIDIA must be yes or no" || fail "nvidia bad value: $out"
+
+    h="$(home_for nvidia-no)"
+    out="$(LEVEL_UP_NVIDIA=no in_nvidia "$h" "$vga" 'ask_nvidia; mod_nvidia')"
+    [[ "$out" == "choice=no changes=0" && "$(cat "$h/.local/state/level-up/nvidia-choice")" == no ]] \
+        && pass "nvidia: 'no' is saved and nothing is installed" || fail "nvidia no: $out"
+    out="$(in_nvidia "$h" "$vga" 'ask_nvidia; mod_nvidia')"
+    [[ "$out" == "choice=no changes=0" ]] \
+        && pass "nvidia: the saved answer is used next time, with no question" || fail "nvidia saved: $out"
+
+    h="$(home_for nvidia-notty)"
+    out="$(in_nvidia "$h" "$vga" 'ask_nvidia; mod_nvidia')"
+    [[ "$out" == *"no terminal to ask on"*"choice=no changes=0" && ! -e "$h/.local/state/level-up/nvidia-choice" ]] \
+        && pass "nvidia: with no terminal and no answer it installs nothing and says how" \
+        || fail "nvidia no terminal: $out"
+
+    # Secure Boot state: byte 5 of the SecureBoot EFI variable.
+    mkdir -p "$WORK/efi-on" "$WORK/efi-off" "$WORK/efi-none"
+    printf '\x07\x00\x00\x00\x01' > "$WORK/efi-on/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c"
+    printf '\x07\x00\x00\x00\x00' > "$WORK/efi-off/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c"
+    out=""
+    for r in on off none; do
+        out+="$(LU_EFIVARS="$WORK/efi-$r" in_nvidia "$(home_for nvidia-sb)" "$other" \
+            'nvidia_secure_boot_on && echo yes || echo no' | sed -n 1p) "
+    done
+    [[ "$out" == "yes no no " ]] \
+        && pass "nvidia: tells Secure Boot on from off (and from no EFI)" || fail "nvidia Secure Boot: $out"
 }
 
 # ---------------------------------------------------------------- portability, lint
@@ -396,6 +482,7 @@ t_wiring_lines
 t_no_colors_or_fonts
 t_config_syntax
 t_package_names
+t_nvidia
 t_portable
 t_shellcheck
 

@@ -1,6 +1,6 @@
 # Session Handoff - Level-Up (Sway Edition)
 
-**Saved:** 2026-12-07, after milestone M2. **Next:** M3 (Waybar modules, Fuzzel, Mako, polkit, lock and idle, Thunar actions, screen capture). The NVIDIA module from M2 is still open (section 5).
+**Saved:** 2026-12-07, after milestone M2. **Next:** M3 (Waybar modules, Fuzzel, Mako, polkit, lock and idle, Thunar actions, screen capture).
 **Resume with:** "Read `docs/SESSION_HANDOFF.md` and resume."
 
 ---
@@ -10,7 +10,7 @@
 1. Read this file top to bottom.
 2. Read the plan and decisions. They are kept in the developer's notes workspace (the "Second Brain" folder, outside this repo):
    - `projects/level-up/PLAN.md`: scope, milestones (the M3 row has the done criteria), open items.
-   - `DECISIONS.md`: D-002 to D-017.
+   - `DECISIONS.md`: D-002 to D-018.
    - `journal/2026-12-07-level-up-m2-installer.md`: what M2 built and found.
    - `projects/level-up/level-up-v2.pdf`: the original brief and the Project Director operating framework (plan, delegate, verify, report with a completion status).
 3. Read `docs/theme-manager.md` (the theme contract) and `docs/installer.md` (how the installer works and how to add to it) in this repo.
@@ -45,7 +45,7 @@
 - M0: Hyprland work backed up, `develop` synced, test VM tooling (`tests/vm/`).
 - M1: Unified Theme Manager (`docs/theme-manager.md`): 3 themes, `level-up-theme apply|list|current`, 8 adapters (Sway, Waybar, Fuzzel, swaylock, Mako, GTK, Alacritty, btop), tests in `tests/theme-manager/`.
 
-### M2 - one-line installer and base desktop, done 2026-12-07 (except NVIDIA)
+### M2 - one-line installer and base desktop, done 2026-12-07
 
 | Item | Where |
 |---|---|
@@ -56,10 +56,11 @@
 | Login | greetd + tuigreet + greetd-selinux; tuigreet starts `/usr/local/bin/level-up-session` (from `system/`), which starts Sway with its log in `~/.local/state/level-up/sway.log` |
 | Base configs | `configs/` for Sway (+ `keybindings.conf`, user add-ons in `~/.config/sway/config.d/`), Waybar (basic: workspaces, clock, tray), Fuzzel, Mako, Alacritty, GTK 4, Fastfetch, tmux, Zsh (`~/.zshrc.local` for the user's own lines). Each has its theme wiring line; none sets colors or fonts |
 | Extras | `bin/level-up-fastfetch` (theme colors), LazyVim starter in `~/.config/nvim`, Nerd Font Symbols v3.5.1 (SHA-256 checked) in `~/.local/share/fonts/level-up` |
-| Tests | `tests/installer/` (`run.sh` 48 unit/config checks incl. ShellCheck and the path/user-name scan; `run-in-vm.sh`; `vm-e2e.sh` full install + re-run + second user + reboot + typed tuigreet login for both users + session checks) |
+| NVIDIA (optional) | `installer/modules/nvidia.sh`: only with an NVIDIA card and the user's yes (`LEVEL_UP_NVIDIA`). Asks before anything installs (`ask_<module>` hook in `install.sh`) |
+| Tests | `tests/installer/` (`run.sh` 56 unit/config checks incl. ShellCheck and the path/user-name scan; `run-in-vm.sh`; `vm-e2e.sh` full install + re-run + second user + reboot + typed tuigreet login for both users + session checks) |
 | Evidence | notes workspace `projects/level-up/evidence/m2/` (`pre-merge/` = bundle run; top level = real one-liner from GitHub `develop`) |
 
-**Results (VM):** first install 34 changes, re-run 0; second user `qa-second` 24 then 0; only repos `fedora`, `updates`, `fedora-cisco-openh264`; both users log in through tuigreet to themed Sway (Waybar accent #7b5cff), GNOME Calculator (GTK 4) is themed, Alacritty runs Zsh after Fastfetch, sessions are `unconfined_t`, no SELinux denials. Unit tests 48/48, ShellCheck clean.
+**Results (VM):** first install 34 changes, re-run 0; second user `qa-second` 24 then 0; only repos `fedora`, `updates`, `fedora-cisco-openh264`; both users log in through tuigreet to themed Sway (Waybar accent #7b5cff), GNOME Calculator (GTK 4) is themed, Alacritty runs Zsh after Fastfetch, sessions are `unconfined_t`, no SELinux denials. Unit tests 56/56, ShellCheck clean. NVIDIA "yes" path with a fake card: repo on, driver built, re-run 0 changes, VM still boots to the desktop.
 
 ### VM quick reference
 
@@ -81,7 +82,7 @@ Test users: `lvtest` (SSH key, passwordless sudo) and `qa-second` (made by `vm-e
 
 ### Hard rules
 
-- **Native packages only.** Fedora `fedora` and `updates`, plus Fedora's default `fedora-cisco-openh264`. No COPR, no RPM Fusion (except the optional NVIDIA driver), no third-party RPMs, no Flatpak.
+- **Native packages only.** Fedora `fedora` and `updates`, plus Fedora's default `fedora-cisco-openh264`. No COPR, no RPM Fusion (except `rpmfusion-nonfree-nvidia-driver`, turned on and kept on only when the user chooses the NVIDIA driver, D-018), no third-party RPMs, no Flatpak.
 - **Allowed downloads:** LazyVim starter (git clone), Nerd Font Symbols Only (GitHub release, checksum pinned in `installer/modules/fonts.sh`), and the optional NVIDIA driver from RPM Fusion.
 - **No Python.** Bash for scripts. The settings app is GJS (GTK 4 + libadwaita).
 - **Portable:** no user names or `/home/...` paths in shipped files (the `run.sh` scan fails on them; add new shipped paths to its `SHIPPED` list). Installs as a normal user with sudo; refuses root.
@@ -123,15 +124,14 @@ Test users: `lvtest` (SSH key, passwordless sudo) and `qa-second` (made by `vm-e
 **Scope (PLAN.md M3):** Waybar modules, Fuzzel, Mako + low battery, polkit, swaylock/swayidle, Thunar actions, and screen capture.
 
 1. Check the git state (section 1) and switch the checkout to `develop`.
-2. If the owner has answered the NVIDIA question (section 5), do that first on `feature/nvidia`: `installer/modules/nvidia.sh`, add `nvidia` to `MODULES` in `install.sh`, finish the NVIDIA section of `docs/installer.md`, add `LEVEL_UP_NVIDIA` back to the `install.sh` help, record the decision (next free D-number). It can't be tested in the VM: test that it skips cleanly with no NVIDIA GPU, and report the rest as unverified.
-3. `git switch -c feature/<part> develop` for each M3 part. PLAN.md section 5 allows parallel Sonnet agents, each in its own worktree and branch: (a) Waybar modules + Fuzzel; (d) Mako, polkit, swaylock/swayidle, Thunar actions, screen capture. One committer reviews and merges.
-4. Write a short design note first for each part, then build, add tests to `tests/installer/run.sh` (and `vm-e2e.sh` where a live check fits), and update the docs.
-5. **Test in the VM only.** Start from `m2-desktop` for quick checks; before merging, run `tests/installer/vm-e2e.sh` from `clean-install` so the whole install still passes, re-runs still change nothing, and both users still log in.
-6. **Done when (PLAN.md M3):** in the VM, OBS and a Firefox screen-share test capture the chosen screen of two; Media Writer asks for authentication through polkit. Plus ShellCheck clean, docs and CHANGELOG, merged into `develop` with `--no-ff` and pushed. Then shut down and `vm.sh snap m3-<name>`.
+2. `git switch -c feature/<part> develop` for each M3 part. PLAN.md section 5 allows parallel Sonnet agents, each in its own worktree and branch: (a) Waybar modules + Fuzzel; (d) Mako, polkit, swaylock/swayidle, Thunar actions, screen capture. One committer reviews and merges.
+3. Write a short design note first for each part, then build, add tests to `tests/installer/run.sh` (and `vm-e2e.sh` where a live check fits), and update the docs.
+4. **Test in the VM only.** Start from `m2-desktop` for quick checks; before merging, run `tests/installer/vm-e2e.sh` from `clean-install` so the whole install still passes, re-runs still change nothing, and both users still log in.
+5. **Done when (PLAN.md M3):** in the VM, OBS and a Firefox screen-share test capture the chosen screen of two; Media Writer asks for authentication through polkit. Plus ShellCheck clean, docs and CHANGELOG, merged into `develop` with `--no-ff` and pushed. Then shut down and `vm.sh snap m3-<name>`.
 
 ## 5. Open items
 
-- **NVIDIA update path (asked in M2, no answer yet):** with RPM Fusion disabled after install, the driver never updates and a later kernel can break it (black screen). Options: (a) keep only the narrow `rpmfusion-nonfree-nvidia-driver` repo enabled, or (b) have Level-Up's update path enable it just for the run. The `nvidia` module is not built; `docs/installer.md` marks it "not built yet".
+- **NVIDIA driver (M2, D-018):** `installer/modules/nvidia.sh` turns on only `rpmfusion-nonfree-nvidia-driver` and keeps it on, installs `akmod-nvidia` + `xorg-x11-drv-nvidia-cuda`, builds the driver, handles the Secure Boot key. Tested in the VM with a fake card only (`LU_PCI_ROOT`); not tested on a real NVIDIA card. The owner will test it.
 - **Real hardware only (report as unverified):** brightness, battery alerts, power profiles, real multi-monitor, HiDPI, NVIDIA/nouveau, Zoom desktop app screen sharing.
 - **CHANGELOG.md** still has no entry for the M0 test VM. Add one if the owner wants it.
 - **Open GitHub issues** (#8, #12, #16, #20, #29, #39, #42, #44): don't close or comment without the owner's OK.
