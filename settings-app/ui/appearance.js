@@ -72,7 +72,7 @@ export class AppearancePage {
         this.lock = this.backgroundGroup(page, {
             title: 'Lock screen',
             description: 'The picture behind the password circle when the screen is locked.',
-            kind: 'lockscreen', resetLabel: 'Same as wallpaper', set: ap.setLockscreen,
+            kind: 'lockscreen', resetLabel: 'Use the wallpaper', set: ap.setLockscreen,
         });
         const tip = new Adw.PreferencesGroup({description:
             'Tip: in the file manager, right-click an image and choose Set as Wallpaper or Set as Lock Screen.'});
@@ -158,7 +158,9 @@ export class AppearancePage {
         // Your own images are kept as wallpaper-<hash>.png and lockscreen-<hash>.jpg.
         const base = bg.file ? GLib.path_get_basename(bg.file) : '';
         const what = !bg.file ? bg.color : /^(wallpaper|lockscreen)-[0-9a-f]{12}\.(png|jpg)$/.test(base) ? 'your image' : base;
-        ui.row.set_subtitle(bg.own ? (bg.file ? 'Your image' : `Your color ${bg.color}`) : `${fallback}: ${what}`);
+        // The lock screen without a choice of its own just says so (no file name: it wraps).
+        const theirs = fallback ? `${fallback}: ${what}` : 'Same as wallpaper';
+        ui.row.set_subtitle(bg.own ? (bg.file ? 'Your image' : `Your color ${bg.color}`) : theirs);
         ui.reset.set_sensitive(bg.own && !this.busy);
     }
 
@@ -171,7 +173,7 @@ export class AppearancePage {
             button.set_sensitive(!this.busy);
         }
         this.showBackground(this.wall, cur.wallpaper, 'The theme’s');
-        this.showBackground(this.lock, cur.lockscreen, 'Same as wallpaper');
+        this.showBackground(this.lock, cur.lockscreen, '');
     }
 
     setBusy(on) {

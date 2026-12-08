@@ -40,7 +40,7 @@ What the installer adds for the app:
 
 - **Theme**: a card per theme (the shipped ones and your own in `~/.config/level-up/themes/`), drawn in its colors: the bar, a focused window with text, an unfocused one. Click a card and the whole desktop changes at once (`level-up-theme apply`); the current one has a check mark. Level-Up comes first, then the dark themes, then the light ones.
 - **Wallpaper**: a preview and what it is (the theme's, or your image). **Choose Image…** opens a file picker (PNG or JPEG, starting in Pictures); **Use the theme's** goes back. Your image stays when you change the theme.
-- **Lock screen**: the same, with **Same as wallpaper** to go back.
+- **Lock screen**: the same, with **Use the wallpaper** to go back.
 - The images are copied into `~/.config/level-up/backgrounds/`, so moving or deleting the original does not break them. The file manager's right-click **Set as Wallpaper** and **Set as Lock Screen** do the same.
 
 ## Keyboard shortcuts
