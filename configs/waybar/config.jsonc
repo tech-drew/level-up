@@ -12,7 +12,7 @@
     "modules-right": ["tray", "network", "pulseaudio", "battery"],
 
     "custom/power": {
-        "format": "",
+        "format": "\uf011",
         "tooltip-format": "Settings, appearance, lock, log out, restart, shut down (Super+X)",
         "on-click": "level-up-power-menu"
     },
@@ -31,11 +31,11 @@
         "reverse-direction": true
     },
     "network": {
-        "format-wifi": "",
-        "format-ethernet": "",
-        "format-linked": "",
-        "format-disconnected": "",
-        "format-disabled": "",
+        "format-wifi": "\uf1eb",
+        "format-ethernet": "\uf6ff",
+        "format-linked": "\uf6ff",
+        "format-disconnected": "\uf127",
+        "format-disabled": "\uf127",
         "tooltip-format": "{ifname}: {ipaddr}/{cidr}\nClick: connect",
         "tooltip-format-wifi": "{essid} ({signalStrength}%)\n{ifname}: {ipaddr}/{cidr}\nClick: connect",
         "tooltip-format-linked": "{ifname}: no address",
@@ -44,11 +44,11 @@
     },
     "pulseaudio": {
         "format": "{volume}% {icon}",
-        "format-muted": "{volume}% ",
-        "format-bluetooth": "{volume}% {icon} ",
+        "format-muted": "{volume}% \uf6a9",
+        "format-bluetooth": "{volume}% {icon} \uf293",
         "format-icons": {
-            "headphone": "",
-            "default": ["", "", ""]
+            "headphone": "\uf025",
+            "default": ["\uf026", "\uf027", "\uf028"]
         },
         "scroll-step": 5,
         "max-volume": 100,
@@ -58,9 +58,9 @@
     },
     "battery": {
         "format": "{capacity}% {icon}",
-        "format-charging": "{capacity}% ",
-        "format-plugged": "{capacity}% ",
-        "format-icons": ["", "", "", "", ""],
+        "format-charging": "{capacity}% \uf0e7",
+        "format-plugged": "{capacity}% \uf1e6",
+        "format-icons": ["\uf244", "\uf243", "\uf242", "\uf241", "\uf240"],
         "states": {
             "warning": 20,
             "critical": 10
