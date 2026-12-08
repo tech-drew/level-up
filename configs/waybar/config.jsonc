@@ -1,20 +1,27 @@
-// Level-Up Waybar: a basic bar (more modules come later). Layout only:
-// colors and fonts come from the theme, through style.css.
+// Level-Up Waybar. Layout only: colors and fonts come from the theme, through style.css.
+// Modules that need hardware the computer lacks (battery, backlight, Bluetooth) hide.
+// Icons: Font Awesome 7 Free (the \uXXXX codes).
 {
     "layer": "top",
     "position": "top",
     "height": 30,
     "spacing": 4,
-    "modules-left": ["sway/workspaces", "sway/mode", "sway/scratchpad"],
+    "modules-left": ["custom/launcher", "sway/workspaces", "sway/mode", "sway/scratchpad"],
     "modules-center": ["clock"],
-    "modules-right": ["tray"],
+    "modules-right": ["idle_inhibitor", "pulseaudio", "network", "bluetooth", "cpu", "memory",
+        "backlight", "battery", "tray", "custom/power"],
 
+    "custom/launcher": {
+        "format": "",
+        "tooltip-format": "Apps (Super+S)",
+        "on-click": "fuzzel"
+    },
     "sway/workspaces": {
         "disable-scroll": false,
         "all-outputs": false
     },
     "sway/scratchpad": {
-        "format": "\uf2d2 {count}",
+        "format": " {count}",
         "show-empty": false,
         "tooltip-format": "{app}: {title}"
     },
@@ -23,8 +30,86 @@
         "tooltip-format": "<tt>{calendar}</tt>",
         "on-click": "gnome-calendar"
     },
+    "idle_inhibitor": {
+        "format": "{icon}",
+        "format-icons": {
+            "activated": "",
+            "deactivated": ""
+        },
+        "tooltip-format-activated": "Screen stays awake (click to allow locking)",
+        "tooltip-format-deactivated": "Screen locks when idle (click to keep it awake)"
+    },
+    "pulseaudio": {
+        "format": "{icon} {volume}%",
+        "format-muted": " muted",
+        "format-bluetooth": " {icon} {volume}%",
+        "format-icons": {
+            "headphone": "",
+            "default": ["", "", ""]
+        },
+        "scroll-step": 5,
+        "max-volume": 100,
+        "tooltip-format": "{desc}\nClick: volume control. Right-click: mute",
+        "on-click": "pavucontrol",
+        "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
+    },
+    "network": {
+        "format-wifi": " {essid}",
+        "format-ethernet": " wired",
+        "format-linked": " no address",
+        "format-disconnected": " offline",
+        "format-disabled": " off",
+        "tooltip-format": "{ifname}: {ipaddr}/{cidr}",
+        "tooltip-format-wifi": "{essid} ({signalStrength}%)\n{ifname}: {ipaddr}/{cidr}",
+        "tooltip-format-disconnected": "Not connected. Click to connect",
+        "on-click": "alacritty -e nmtui"
+    },
+    "bluetooth": {
+        "format": "",
+        "format-disabled": " off",
+        "format-off": " off",
+        "format-connected": " {device_alias}",
+        "format-no-controller": "",
+        "tooltip-format": "Bluetooth: {status}",
+        "tooltip-format-connected": "Bluetooth: {num_connections} connected\n{device_enumerate}",
+        "tooltip-format-enumerate-connected": "{device_alias}",
+        "on-click": "blueman-manager"
+    },
+    "cpu": {
+        "format": " {usage}%",
+        "interval": 5,
+        "on-click": "alacritty -e btop"
+    },
+    "memory": {
+        "format": " {percentage}%",
+        "interval": 10,
+        "tooltip-format": "{used:0.1f} of {total:0.1f} GiB used",
+        "on-click": "alacritty -e btop"
+    },
+    "backlight": {
+        "format": " {percent}%",
+        "tooltip-format": "Brightness (scroll to change)",
+        "on-scroll-up": "brightnessctl -e4 -n2 set 5%+",
+        "on-scroll-down": "brightnessctl -e4 -n2 set 5%-"
+    },
+    "battery": {
+        "format": "{icon} {capacity}%",
+        "format-charging": " {capacity}%",
+        "format-plugged": " {capacity}%",
+        "format-icons": ["", "", "", "", ""],
+        "states": {
+            "warning": 20,
+            "critical": 10
+        },
+        "tooltip-format": "{timeTo}"
+    },
     "tray": {
         "icon-size": 18,
         "spacing": 10
+    },
+    "custom/power": {
+        "format": "",
+        "tooltip-format": "Lock, log out, restart, shut down (Super+X)",
+        "on-click": "level-up-power-menu"
     }
 }

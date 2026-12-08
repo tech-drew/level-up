@@ -57,3 +57,12 @@ tooltip {
 tooltip label {
     color: @lu_fg;
 }
+
+#custom-launcher:hover,
+#custom-power:hover {
+    background: @lu_accent_hover;
+}
+
+#idle_inhibitor.activated {
+    background: @lu_accent_active;
+}

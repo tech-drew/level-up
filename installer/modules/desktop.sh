@@ -1,6 +1,8 @@
 # shellcheck shell=bash
 # Module "desktop": the base configs (layout only; colors and fonts come from the
-# theme), Zsh as the login shell, LazyVim, and level-up-fastfetch.
+# theme), Zsh as the login shell, LazyVim, and the Level-Up commands in ~/.local/bin
+# (Fastfetch colors, power menu, window switcher, screen-share picker, low-battery
+# alerts, screenshots).
 
 LU_LAZYVIM_REPO="https://github.com/LazyVim/starter"
 
@@ -18,12 +20,19 @@ mod_desktop() {
     install_file "$c/waybar/style.css" "$LU_CONFIG/waybar/style.css"
     install_file "$c/fuzzel/fuzzel.ini" "$LU_CONFIG/fuzzel/fuzzel.ini"
     install_file "$c/mako/config" "$LU_CONFIG/mako/config"
+    install_file "$c/swayidle/config" "$LU_CONFIG/swayidle/config"
+    install_file "$c/xdg-desktop-portal-wlr/config" "$LU_CONFIG/xdg-desktop-portal-wlr/config"
+    install_file "$c/Thunar/uca.xml" "$LU_CONFIG/Thunar/uca.xml"
     install_file "$c/alacritty/alacritty.toml" "$LU_CONFIG/alacritty/alacritty.toml"
     install_file "$c/gtk-4.0/gtk.css" "$LU_CONFIG/gtk-4.0/gtk.css"
     install_file "$c/fastfetch/config.jsonc" "$LU_CONFIG/fastfetch/config.jsonc"
     install_file "$c/tmux/tmux.conf" "$LU_CONFIG/tmux/tmux.conf"
     install_file "$c/zsh/zshrc" "$HOME/.zshrc"
-    ensure_link "$LEVEL_UP_ROOT/bin/level-up-fastfetch" "$LU_BIN/level-up-fastfetch"
+    local b
+    for b in level-up-fastfetch level-up-power-menu level-up-windows level-up-screen-chooser \
+        level-up-battery-watch level-up-screenshot; do
+        ensure_link "$LEVEL_UP_ROOT/bin/$b" "$LU_BIN/$b"
+    done
     login_shell_zsh
     lazyvim
     user_dirs
