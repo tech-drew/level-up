@@ -36,7 +36,7 @@ export class PowerPage {
         page.add(this.modeGroup);
 
         const g2 = new Adw.PreferencesGroup({title: 'Lock and screen',
-            description: 'A full-screen window (a video, a call) or the eye in the bar keeps the screen awake.'});
+            description: 'A full-screen window (a video, a call) keeps the screen awake.'});
         this.lockRow = this.timeRow('Lock the screen after', idle.LOCK_CHOICES, 'lock');
         this.offRow = this.timeRow('Turn the screens off after', idle.OFF_CHOICES, 'off');
         g2.add(this.lockRow);
