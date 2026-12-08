@@ -1,6 +1,6 @@
 # Session Handoff - Level-Up (Sway Edition)
 
-**Saved:** 2026-12-08, M6 in progress. **Next:** the owner's OK for the pull request `release/v3.0.0` → `main`, then the `main` one-liner test.
+**Saved:** 2026-12-08, M6 done. **Next:** with the owner's OK, tag `v3.0.0` on `main` and merge `main` back into `develop`.
 **Resume with:** "Read `docs/SESSION_HANDOFF.md` and resume."
 
 ## How to use this handoff (keep context small)
@@ -44,16 +44,13 @@ M0 VM tooling, M1 Theme Manager, M2 installer (+ optional NVIDIA module), M3 des
 
 Recorded in the notes workspace's `DECISIONS.md` (D-002 to D-022); grep for the topic. Recent: the settings app (D-004, D-021), maintenance through one root helper run by pkexec, updates on and backups off by default (D-022). Rules for adding to the installer: `docs/handoff/conventions.md`.
 
-## 4. Exact next step - finish M6
+## 4. Exact next step - after the v3.0.0 release
 
-**Done so far:** `release/v3.0.0` pushed (4817837): docs pass (README status and new screenshots, `docs/releasing.md`, `docs/branches.md`, post-install, notes on the Hyprland-era VPN and SSH guides) and the v3.0.0 CHANGELOG entry. From `clean-install`, the real one-liner from GitHub (`vm-e2e.sh --github release/v3.0.0`) 20/20, desktop 32/32 for both users, `run-in-vm.sh` 93 passed. VM snapshot `m6-release-candidate`. Evidence: notes workspace `projects/level-up/evidence/m6/`.
+M6 is done: pull request #46 (`release/v3.0.0` → `main`) merged by the owner (4dba39e); the real one-liner from `main` passed from `clean-install` (`vm-e2e.sh --github main` 20/20). VM snapshot `m6-release`. Pull requests had been turned off for the repository; the owner had them turned on. `gh` is installed and signed in on the laptop.
 
-**Waiting on the owner:** OK to open the pull request `release/v3.0.0` → `main` (no `gh` CLI here; compare link: `https://github.com/tech-drew/level-up/compare/main...release/v3.0.0`).
+**Still needs the owner's OK:** the tag `v3.0.0` on `main`, and merging `main` back into `develop` (`--no-ff`) so `develop` has the release docs and CHANGELOG.
 
-**Then:**
-1. After the owner merges: `tests/installer/vm-e2e.sh --github main` from `clean-install` (M6's done check); snapshot `m6-release`.
-2. With the owner's OK: tag `v3.0.0` on `main`; merge `main` (or `release/v3.0.0`) back into `develop` with `--no-ff`.
-3. File M6 in the notes workspace (journal, PLAN status, CHANGELOG, INVENTORY, ACCOMPLISHMENTS; `docs/handoff/conventions.md`, "Filing").
+**Known, outside this project:** the Cloudflare "Workers Builds: level-up" check fails on `main` (it did before the release).
 
 ## At about 180k tokens
 

@@ -12,7 +12,8 @@ VM `level-up-test` (libvirt session, Fedora Server 45). Never test on the develo
 | `m3-desktop` | + M3 for both users, second-screen kernel arg, ShellCheck, Firefox/OBS test profiles. |
 | `m4-settings` | + M4 (`feature/settings-app` from the e2e bundle) for both users, after the full test run. |
 | `m5-maintenance` | + M5 (`feature/maintenance` from the e2e bundle) for both users, after the full test run; automatic updates on, backups off, ShellCheck installed. |
-| `m6-release-candidate` | + the real one-liner from `release/v3.0.0` (4817837's parent 2e9b0b0) for both users, after the full test run. **Latest** |
+| `m6-release-candidate` | + the real one-liner from `release/v3.0.0` (4817837's parent 2e9b0b0) for both users, after the full test run. |
+| `m6-release` | clean-install + the real one-liner from `main` after the v3.0.0 merge (4dba39e), both users, login checked. **Latest** |
 
 `vm.sh revert` loses anything installed after the snapshot.
 
