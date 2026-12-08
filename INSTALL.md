@@ -1,6 +1,6 @@
 # Installing Level-Up
 
-Level-Up turns a fresh **Fedora Server 45** (x86_64) into a themed Sway desktop. It uses only Fedora's own repositories.
+Level-Up turns a fresh **Fedora Server 45** (x86_64) into a themed Sway desktop. It uses only Fedora's own repositories (plus RPM Fusion's NVIDIA driver repository, only if you have an NVIDIA card and choose its driver).
 
 Before you start, read the [Compatibility and Security Disclaimer](docs/compatibility-and-security-disclaimer.md).
 
@@ -28,6 +28,7 @@ bash setup.sh
 
 - Run it as your normal user, **not** with `sudo` or as root. It asks for your password once.
 - It shows what it will change and asks before it starts.
+- If it finds an NVIDIA graphics card, it asks whether to install NVIDIA's own driver. Say no to keep the built-in open driver. Yes turns on RPM Fusion's NVIDIA driver repository (that one only) and keeps it on, so the driver updates with your system. This option is not tested on real hardware yet; details in [docs/installer.md](docs/installer.md#nvidia).
 - It takes a while the first time (about 700 MB of packages).
 
 ## 3. Restart

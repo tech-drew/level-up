@@ -28,7 +28,7 @@ install.sh (in the clone)
   runs the modules in order; each one is safe to re-run
         |
         v
-packages -> fonts -> login -> desktop -> theme -> apps -> nvidia (optional, not built yet)
+packages -> fonts -> login -> desktop -> theme -> apps -> nvidia (only with an NVIDIA card)
 ```
 
 ### `setup.sh`
@@ -61,7 +61,7 @@ The whole script is inside one function that is called on the last line, so a do
 | `desktop` | The base configs (table below), Zsh as your login shell, LazyVim, and `level-up-fastfetch` in `~/.local/bin`. |
 | `theme` | Links `~/.local/bin/level-up-theme`, wires btop, unpacks the Level-Up icon theme, and applies the theme (the current one on a re-run, `level-up` the first time). |
 | `apps` | Firefox, Thunar, Mousepad, GNOME Calculator, GNOME Calendar, Fedora Media Writer, VLC, GIMP, OBS Studio, LibreOffice (Writer, Calc, Impress). |
-| `nvidia` | Not built yet. Planned: optional, only runs when an NVIDIA GPU is found and you say yes. See "NVIDIA" below. |
+| `nvidia` | Only with an NVIDIA graphics card, and only if you say yes: NVIDIA's own driver from RPM Fusion's NVIDIA driver repository, which stays on for updates. Not tested on real hardware yet. See "NVIDIA" below. |
 
 ### Base configs
 
@@ -106,7 +106,7 @@ System files (`/etc/greetd/config.toml`, `/usr/local/bin/level-up-session`) are 
 
 ## Packages
 
-- Fedora's own repositories only (`fedora`, `updates`, and Fedora's default `fedora-cisco-openh264`). No COPR, RPM Fusion (unless you choose NVIDIA) or other repositories.
+- Fedora's own repositories only (`fedora`, `updates`, and Fedora's default `fedora-cisco-openh264`). No COPR or other repositories. The one exception: if you choose the NVIDIA driver, RPM Fusion's `rpmfusion-nonfree-nvidia-driver` repository is turned on and stays on (see "NVIDIA").
 - Weak dependencies are off for Level-Up's installs (`--setopt=install_weak_deps=False`), and every package is listed by name. This keeps the system small and the same on every machine. The few recommended packages that matter are listed explicitly (for example `vlc-plugin-ffmpeg`, `obs-studio-plugin-pwvideo`, `pipewire-pulseaudio`). Your own later `dnf install` commands keep Fedora's default.
 - Packages already installed are skipped without calling dnf.
 
@@ -128,7 +128,7 @@ Each run writes `~/.local/state/level-up/install-<date-time>.log` (the last 10 a
 | `LEVEL_UP_REF` | `main` | Branch, tag or commit to install, for testing: `LEVEL_UP_REF=develop` |
 | `LEVEL_UP_REPO` | `https://github.com/tech-drew/level-up.git` | Where to clone from. Tests point it at a git bundle. |
 | `LEVEL_UP_YES` | unset | `1` answers the "continue?" question with yes (needed when there is no terminal) |
-| `LEVEL_UP_NVIDIA` | ask | Planned with the `nvidia` module: `yes` or `no` answers the NVIDIA question |
+| `LEVEL_UP_NVIDIA` | ask | `yes` or `no` answers the NVIDIA question (only asked when an NVIDIA card is found) |
 
 Example, installing the `develop` branch:
 
@@ -138,13 +138,26 @@ curl -fsSL https://raw.githubusercontent.com/tech-drew/level-up/develop/setup.sh
 
 ## NVIDIA
 
-Default: the open `nouveau` driver (in Fedora), which needs nothing extra.
+Not tested on real hardware yet. The test VM has no NVIDIA card, so only the parts that don't need one are tested (see Testing).
 
-Planned, not built yet: when an NVIDIA GPU is found, the installer asks whether to install NVIDIA's own driver from RPM Fusion. The `nvidia` module waits on one choice: how the driver keeps getting updates (keep only the narrow RPM Fusion NVIDIA repo enabled, or enable it just for each Level-Up update run).
+- **Default:** the open `nouveau` driver, which is part of Fedora and needs nothing extra.
+- **The question:** when the installer finds an NVIDIA graphics card (PCI vendor `10de`, a display device), it asks once, before anything is installed, whether to install NVIDIA's own driver. The answer is saved in `~/.local/state/level-up/nvidia-choice`, so a re-run doesn't ask again. `LEVEL_UP_NVIDIA=yes` or `no` answers it ahead of time; with no terminal and no answer, nothing is installed and the installer says how to add it later. With no NVIDIA card the module does nothing.
+- **What "yes" does:**
+  1. Installs `fedora-workstation-repositories` (Fedora's package with the RPM Fusion NVIDIA repository's definition, turned off). The signing key comes from Fedora's `distribution-gpg-keys`.
+  2. Turns on one repository, `rpmfusion-nonfree-nvidia-driver`, with `dnf config-manager setopt` (written to `/etc/dnf/repos.override.d/`). No other RPM Fusion repository is turned on.
+  3. Installs `akmod-nvidia` (builds the driver for each kernel) and `xorg-x11-drv-nvidia-cuda` (`nvidia-smi`, and video encoding for OBS). These pull in `kernel-devel` and the Wayland EGL libraries.
+  4. With Secure Boot on: installs `akmods` and `mokutil` (Fedora) and makes the driver's signing key (`kmodgenca`) before the first build, so the driver is signed.
+  5. Builds the driver for the newest installed kernel (`akmods`), so the first restart already has it.
+  6. With Secure Boot on, until the key is enrolled, says how to do that once: `sudo mokutil --import /etc/pki/akmods/certs/public_key.der`, pick a one-time password, restart, choose "Enroll MOK" on the blue screen. Until then the open driver is used.
+- **Updates:** the NVIDIA repository stays on, so normal system updates (`sudo dnf upgrade`) keep the driver matched to new kernels, and `akmods` rebuilds it at boot after a kernel update. This is the one extra repository Level-Up keeps on, and only on machines where you chose the NVIDIA driver.
+- **Sway:** `level-up-session` adds `--unsupported-gpu` when the NVIDIA driver is loaded. RPM Fusion's package keeps `nouveau` from loading (kernel arguments), and the driver's display mode (`nvidia-drm.modeset`) is on by default.
+- **If the screen stays black** after the restart: press Ctrl+Alt+F3 for a text console (or use SSH), log in, and check `journalctl -b -u akmods` and `sudo dmesg | grep -i nvidia`. To use the open driver again, go back as below.
+- **To go back:** `sudo dnf remove '*nvidia*'`, `sudo dnf config-manager setopt rpmfusion-nonfree-nvidia-driver.enabled=0`, `echo no > ~/.local/state/level-up/nvidia-choice`, and restart.
 
 ## Testing
 
 Tests run in the test VM only, never on the developer's machine (see `tests/installer/README.md`):
 
-- `tests/installer/run.sh`: unit tests for the helpers (config file rules, line edits, OS checks), config checks (wiring lines present, no colors or fonts in base configs, `sway -C`, `fuzzel --check-config`, `zsh -n`, Tmux), the scan for home paths and user names, and ShellCheck.
+- `tests/installer/run.sh`: unit tests for the helpers (config file rules, line edits, OS checks), the NVIDIA module with a fake PCI bus (finds the card, the yes/no answer, no terminal), config checks (wiring lines present, no colors or fonts in base configs, `sway -C`, `fuzzel --check-config`, `zsh -n`, Tmux), the scan for home paths and user names, and ShellCheck.
 - `tests/installer/vm-e2e.sh`: from snapshot `clean-install`, runs the one-liner through a git bundle as the VM user, checks `dnf repolist`, runs it again and checks nothing changed, reboots to tuigreet, logs in, and takes screenshots. Then the same for a second user with a different name.
+- NVIDIA "yes" path, by hand in the VM (no NVIDIA card there): a fake PCI bus (`LU_PCI_ROOT`) and `LEVEL_UP_NVIDIA=yes` make the installer turn on the repository, install and build the driver, and a re-run change nothing. Whether the driver then works on a real NVIDIA card is not tested yet.

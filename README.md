@@ -20,7 +20,7 @@ Level-Up is fully functional and used as my daily driver, meeting my personal ne
 ### Known Limitations
 
 - Screen sharing (for example in Zoom) is still being set up for the Sway edition.
-- Real hardware (laptop brightness, battery, several monitors, NVIDIA) is not fully tested yet.
+- Real hardware (laptop brightness, battery, several monitors, NVIDIA) is not fully tested yet. The optional NVIDIA driver install is not tested on a real NVIDIA card.
 
 Overall, the system is stable, reliable, and suitable for everyday use.
 
