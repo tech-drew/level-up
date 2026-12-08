@@ -1,6 +1,6 @@
 ﻿# Level-Up
 
-**Level-Up** is a themed **Sway** desktop built on a minimal **Fedora Server 45**, using only Fedora's own repositories. One command installs it, and one command (`level-up-theme apply <name>`) changes the colors of the whole desktop. It comes with **Waybar**, **Fuzzel**, **Alacritty** with **Fastfetch**, **Zsh**, **Tmux**, **Neovim** with **LazyVim**, **btop** and a set of everyday apps.
+**Level-Up** is a themed **Sway** desktop built on a minimal **Fedora Server 45**, using only Fedora's own repositories. One command installs it, and one command (`level-up-theme apply <name>`) changes the colors of the whole desktop. It comes with **Waybar**, **Fuzzel** menus, **Mako** notifications with low-battery alerts, a themed lock screen, screen sharing for Zoom, web calls and OBS, **Alacritty** with **Fastfetch**, **Zsh**, **Tmux**, **Neovim** with **LazyVim**, **btop** and a set of everyday apps.
 
 > **The Sway edition is being built** (version 3.0.0, on the `develop` branch). The older Hyprland edition for Fedora KDE Plasma is kept in the `archive/hyprland` branch and the `v2.3-hyprland-final` tag.
 
@@ -19,8 +19,8 @@ Level-Up is fully functional and used as my daily driver, meeting my personal ne
 
 ### Known Limitations
 
-- Screen sharing (for example in Zoom) is still being set up for the Sway edition.
-- Real hardware (laptop brightness, battery, several monitors, NVIDIA) is not fully tested yet. The optional NVIDIA driver install is not tested on a real NVIDIA card.
+- Screen sharing works with web calls in Firefox (including Zoom's web client) and OBS, tested in a virtual machine with two screens. Zoom's desktop app is not tested yet ([docs/screen-sharing.md](docs/screen-sharing.md)).
+- Real hardware (laptop brightness, battery alerts, Bluetooth, Wi-Fi, suspend, several monitors, NVIDIA) is not fully tested yet. The optional NVIDIA driver install is not tested on a real NVIDIA card.
 
 Overall, the system is stable, reliable, and suitable for everyday use.
 
@@ -152,6 +152,8 @@ Optional guides and resources are available in the [docs](docs/) folder, includi
 - [Logging Locations and Troubleshooting](docs/logging-locations-and-troubleshooting.md) – Where the installer and Sway write their logs, and troubleshooting tips.
 - [Installer](docs/installer.md) – How the one-line install works.
 - [Keybindings](docs/keybindings.md) – All the keys.
+- [Desktop](docs/desktop.md) – The bar, menus, notifications, lock, screenshots and screen sharing.
+- [Screen Sharing](docs/screen-sharing.md) – Zoom, web calls and OBS.
 - [Theme Manager](docs/theme-manager.md) – How themes work.
 - [Post-Install Resources](docs/post-install-resources.md) – Optional tools, drivers, and tweaks.
 - [Fedora KDE Plasma SSH Setup](docs/fedora-kde-plasma-ssh-setup.md) – Optional SSH configuration tips.

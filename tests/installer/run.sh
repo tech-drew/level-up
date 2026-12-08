@@ -38,7 +38,7 @@ inlib() {
 }
 
 # The files Level-Up ships (installed or run on a user's machine).
-SHIPPED=(setup.sh install.sh installer configs system bin theme-manager themes docs/installer.md)
+SHIPPED=(setup.sh install.sh installer configs system bin theme-manager themes docs/installer.md docs/desktop.md docs/screen-sharing.md)
 
 # ---------------------------------------------------------------- lib.sh
 
@@ -253,9 +253,10 @@ t_wiring_lines() {
     [[ "$(first_rule "$c/gtk-4.0/gtk.css")" == '@import url("../level-up/theme/gtk4.css");' ]] || { ok=0; echo "  gtk4"; }
     grep -qxF 'import = ["~/.config/level-up/theme/alacritty.toml"]' "$c/alacritty/alacritty.toml" || { ok=0; echo "  alacritty"; }
     grep -qF 'swaylock -f -C ~/.config/level-up/theme/swaylock.conf' "$c/sway/config" || { ok=0; echo "  swaylock"; }
+    grep -qF 'swaylock -f -C ~/.config/level-up/theme/swaylock.conf' "$c/swayidle/config" || { ok=0; echo "  swayidle (lock)"; }
     grep -qF "'color_theme = \"level-up\"'" "$ROOT/installer/modules/theme.sh" \
         && grep -qF '"../../level-up/theme/btop.theme"' "$ROOT/installer/modules/theme.sh" || { ok=0; echo "  btop"; }
-    (( ok )) && pass "every base config has its theme wiring line (8 apps)" || fail "wiring lines missing (above)"
+    (( ok )) && pass "every base config has its theme wiring line (8 apps, and the idle lock)" || fail "wiring lines missing (above)"
 }
 
 t_no_colors_or_fonts() {
@@ -437,6 +438,210 @@ t_nvidia() {
         && pass "nvidia: tells Secure Boot on from off (and from no EFI)" || fail "nvidia Secure Boot: $out"
 }
 
+# ---------------------------------------------------------------- desktop scripts (M3)
+
+# A folder of fake commands. Each one logs "<name> <args>" to $WORK/calls and
+# prints what $WORK/reply-<name> holds (if anything). The fake fuzzel, like the
+# real one, reads its whole list first (kept in $WORK/fuzzel-in).
+stubs() {
+    local d="$WORK/stubs" c
+    mkdir -p "$d"
+    for c in "$@"; do
+        cat > "$d/$c" <<STUB
+#!/usr/bin/env bash
+printf '%s\n' "$c \$*" >> "$WORK/calls"
+[[ "$c" == fuzzel ]] && cat > "$WORK/fuzzel-in"
+[[ -f "$WORK/reply-$c" ]] && cat "$WORK/reply-$c"
+exit 0
+STUB
+        chmod +x "$d/$c"
+    done
+    echo "$d"
+}
+calls() { cat "$WORK/calls" 2>/dev/null || true; }
+reset_calls() { rm -f "$WORK/calls" "$WORK"/reply-* "$WORK/fuzzel-in"; }
+
+# A fake /sys/class/power_supply: a laptop battery, the charger, and a mouse battery.
+fake_battery() {
+    local r="$WORK/power"
+    mkdir -p "$r/BAT0" "$r/AC" "$r/hidpp_battery_0"
+    echo Battery > "$r/BAT0/type"; echo System > "$r/BAT0/scope"
+    echo Mains > "$r/AC/type"
+    echo Battery > "$r/hidpp_battery_0/type"; echo Device > "$r/hidpp_battery_0/scope"
+    echo 3 > "$r/hidpp_battery_0/capacity"; echo Discharging > "$r/hidpp_battery_0/status"
+    echo "$r"
+}
+set_battery() { echo "$2" > "$1/BAT0/capacity"; echo "$3" > "$1/BAT0/status"; sleep 0.6; }
+
+t_battery_watch() {
+    local s r pid out
+    s="$(stubs notify-send makoctl)"
+    r="$(fake_battery)"
+    reset_calls
+    echo 7 > "$WORK/reply-notify-send"
+    set_battery "$r" 50 Discharging
+    env PATH="$s:$PATH" LU_POWER_SUPPLY_ROOT="$r" LU_BATTERY_INTERVAL=0.2 SWAYSOCK= \
+        bash "$ROOT/bin/level-up-battery-watch" & pid=$!
+    sleep 0.6
+    set_battery "$r" 19 Discharging
+    set_battery "$r" 18 Discharging
+    set_battery "$r" 9 Discharging
+    set_battery "$r" 9 Charging
+    set_battery "$r" 15 Discharging
+    set_battery "$r" 4 Discharging
+    kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true
+    out="$(calls)"
+    if [[ "$out" == "notify-send -a Level-Up -u normal -i battery-low-symbolic -p Battery low 19 % left.
+notify-send -a Level-Up -u critical -i battery-caution-symbolic -p -r 7 Battery very low 9 % left. Plug in soon.
+makoctl dismiss -n 7
+notify-send -a Level-Up -u normal -i battery-low-symbolic -p Battery low 15 % left.
+notify-send -a Level-Up -u critical -i battery-empty-symbolic -p -r 7 Battery almost empty 4 % left. Plug in now, or save your work." ]]; then
+        pass "battery alerts: once at 20, 10 and 5 %, critical below 10 %, reset and closed on charging, mouse battery ignored"
+    else
+        fail "battery alerts:"$'\n'"$out"
+    fi
+    # Starting low shows only the lowest level; it stops by itself when Sway's socket is gone.
+    reset_calls
+    out="did not stop"
+    env PATH="$s:$PATH" LU_POWER_SUPPLY_ROOT="$r" LU_BATTERY_INTERVAL=0.1 SWAYSOCK="$WORK/no-such-socket" \
+        timeout 5 bash "$ROOT/bin/level-up-battery-watch" && out=stopped
+    rm -rf "$r/BAT0"
+    env PATH="$s:$PATH" LU_POWER_SUPPLY_ROOT="$r" LU_BATTERY_INTERVAL=0.1 SWAYSOCK="$WORK/no-such-socket" \
+        timeout 5 bash "$ROOT/bin/level-up-battery-watch" || out="did not stop"
+    [[ "$out" == stopped && "$(calls)" == *"Battery almost empty 4 %"* && "$(calls | wc -l)" == 1 ]] \
+        && pass "battery alerts: start at 4 % gives one alert; no battery, none; they stop when Sway stops" \
+        || fail "battery alerts start/stop: $out $(calls)"
+}
+
+two_outputs='[{"name":"HDMI-A-1","active":true,"rect":{"x":1920,"y":0},"current_mode":{"width":2560,"height":1440},"make":"Dell Inc.","model":"U2723QE"},
+ {"name":"eDP-1","active":true,"rect":{"x":0,"y":0},"current_mode":{"width":1920,"height":1200},"make":"Unknown","model":""},
+ {"name":"DP-2","active":false,"rect":{"x":0,"y":0},"current_mode":{"width":0,"height":0},"make":"X","model":"Y"}]'
+
+t_screen_chooser() {
+    local s out
+    s="$(stubs swaymsg fuzzel)"
+    reset_calls
+    printf '%s\n' "$two_outputs" > "$WORK/reply-swaymsg"
+    # Screen 1 is listed first, though the portal sent it second.
+    echo 0 > "$WORK/reply-fuzzel"
+    out="$(printf 'Monitor: HDMI-A-1 Dell Inc. U2723QE (HDMI-A-1)\nMonitor: eDP-1\nWindow: Notes — Mousepad (29ec0089ae)\n' | PATH="$s:$PATH" bash "$ROOT/bin/level-up-screen-chooser")"
+    [[ "$out" == "Monitor: eDP-1" ]] && pass "screen chooser: prints the portal's own line for the screen picked" \
+        || fail "screen chooser answer: '$out'"
+    out="$(cat "$WORK/fuzzel-in")"
+    [[ "$out" == $'Screen 1 (left): eDP-1, 1920x1200\nScreen 2 (right): HDMI-A-1, 2560x1440, Dell Inc. U2723QE\nWindow: Notes — Mousepad' ]] \
+        && pass "screen chooser: screens first, numbered left to right, with place, size and make" \
+        || fail "screen chooser labels:"$'\n'"$out"
+    rm -f "$WORK/reply-fuzzel"
+    out="$(printf 'Monitor: eDP-1\n' | PATH="$s:$PATH" bash "$ROOT/bin/level-up-screen-chooser"; echo "rc=$?")"
+    [[ "$out" == "rc=0" ]] && pass "screen chooser: Esc prints nothing (the share is cancelled)" \
+        || fail "screen chooser cancel: '$out'"
+}
+
+t_power_menu() {
+    local s i out=""
+    s="$(stubs fuzzel swaylock swaymsg systemctl)"
+    for i in 0 1 2 3 4; do
+        reset_calls
+        echo "$i" > "$WORK/reply-fuzzel"
+        env -u XDG_CONFIG_HOME HOME="$WORK/h" PATH="$s:$PATH" bash "$ROOT/bin/level-up-power-menu"
+        out+="$(calls | grep -v '^fuzzel' || true)|"
+    done
+    reset_calls
+    PATH="$s:$PATH" bash "$ROOT/bin/level-up-power-menu"
+    out+="$(calls | grep -vc '^fuzzel' || true)"
+    [[ "$out" == "swaylock -f -C $WORK/h/.config/level-up/theme/swaylock.conf|swaymsg exit|systemctl suspend|systemctl reboot|systemctl poweroff|0" ]] \
+        && pass "power menu: Lock (themed), Log out, Suspend, Restart, Shut down; Esc does nothing" \
+        || fail "power menu: $out"
+}
+
+t_window_switcher() {
+    local s out
+    s="$(stubs swaymsg fuzzel)"
+    reset_calls
+    cat > "$WORK/reply-swaymsg" <<'JSON'
+{"nodes":[{"name":"__i3","nodes":[{"type":"workspace","name":"__i3_scratch","nodes":[],"floating_nodes":[{"type":"floating_con","id":30,"pid":3,"app_id":"Alacritty","name":"notes"}]}]},
+ {"name":"eDP-1","nodes":[{"type":"workspace","name":"1","nodes":[{"type":"con","id":10,"pid":1,"app_id":"firefox","name":"Level-Up"},
+   {"type":"con","id":11,"nodes":[{"type":"con","id":12,"pid":2,"app_id":null,"window_properties":{"class":"Gimp"},"name":"GIMP"}]}],"floating_nodes":[]}]}]}
+JSON
+    echo 2 > "$WORK/reply-fuzzel"
+    PATH="$s:$PATH" bash "$ROOT/bin/level-up-windows" > /dev/null
+    out="$(cat "$WORK/fuzzel-in")|$(calls | tail -n1)"
+    [[ "$out" == $'[scratchpad] Alacritty: notes\n[1] firefox: Level-Up\n[1] Gimp: GIMP|swaymsg -q [con_id=12] focus' ]] \
+        && pass "window switcher: lists every window (nested, X11 and scratchpad too) and focuses the one picked" \
+        || fail "window switcher: $out"
+}
+
+t_screenshot() {
+    local s out h
+    s="$(stubs grim slurp wl-copy notify-send swaymsg xdg-user-dir)"
+    h="$WORK/home-shot"
+    mkdir -p "$h"
+    reset_calls
+    echo "$h/Bilder" > "$WORK/reply-xdg-user-dir"
+    echo '[{"name":"eDP-1","focused":false},{"name":"HDMI-A-1","focused":true}]' > "$WORK/reply-swaymsg"
+    cat > "$s/grim" <<STUB
+#!/usr/bin/env bash
+printf '%s\n' "grim \$*" >> "$WORK/calls"
+: > "\${@: -1}"
+STUB
+    HOME="$h" PATH="$s:$PATH" bash "$ROOT/bin/level-up-screenshot" screen
+    out="$(calls)"
+    [[ "$out" == *"grim -o HDMI-A-1 $h/Bilder/Screenshots/Screenshot_"*".png"* && "$out" == *"wl-copy --type image/png"* \
+        && "$out" == *"notify-send -a Level-Up"* && -n "$(ls "$h/Bilder/Screenshots")" ]] \
+        && pass "screenshot: the focused screen goes to Pictures/Screenshots (the user's own folder name), the clipboard and a notification" \
+        || fail "screenshot screen: $out"
+    reset_calls
+    echo '10,10 50x50' > "$WORK/reply-slurp"
+    HOME="$h" PATH="$s:$PATH" bash "$ROOT/bin/level-up-screenshot" area
+    [[ "$(calls)" == *"grim -g 10,10 50x50 "* ]] && pass "screenshot: an area from slurp" || fail "screenshot area: $(calls)"
+}
+
+# Every module named in the bar has its settings, and every script a config names exists.
+t_desktop_configs() {
+    local c="$ROOT/configs" mods missing="" m
+    if have jq; then
+        mods="$(grep -v '^[[:space:]]*//' "$c/waybar/config.jsonc" | jq -r '(."modules-left" + ."modules-center" + ."modules-right")[]')"
+        for m in $mods; do
+            [[ "$m" == sway/mode ]] && continue
+            grep -v '^[[:space:]]*//' "$c/waybar/config.jsonc" | jq -e --arg m "$m" 'has($m)' > /dev/null || missing+=" $m"
+        done
+        [[ -z "$missing" ]] && pass "Waybar: every module in the bar has its settings ($(wc -w <<<"$mods") modules)" \
+            || fail "Waybar modules without settings:$missing"
+    else skip "Waybar modules (jq not installed)"; fi
+    if have xmllint; then
+        xmllint --noout "$c/Thunar/uca.xml" 2>/dev/null \
+            && [[ "$(grep -c '<unique-id>level-up-' "$c/Thunar/uca.xml")" == 2 ]] \
+            && pass "Thunar custom actions file is valid XML with 2 actions" || fail "Thunar uca.xml"
+    else skip "Thunar uca.xml (xmllint not installed)"; fi
+    missing=""
+    while IFS= read -r m; do
+        # level-up-theme comes from theme-manager/, level-up-session(.target) from system/.
+        [[ "$m" == level-up-theme || "$m" == level-up-session ]] && continue
+        [[ -x "$ROOT/bin/$m" ]] && grep -qw "$m" "$ROOT/installer/modules/desktop.sh" || missing+=" $m"
+    done < <(grep -ho 'level-up-[a-z-]*' "$c/sway/config" "$c/sway/keybindings.conf" \
+        "$c/waybar/config.jsonc" "$c/xdg-desktop-portal-wlr/config" | sort -u)
+    [[ -z "$missing" ]] && pass "every level-up-* command the configs use is in bin/ and linked by the installer" \
+        || fail "commands missing from bin/ or desktop.sh:$missing"
+    grep -qxF 'chooser_type=dmenu' "$c/xdg-desktop-portal-wlr/config" \
+        && grep -qxF 'chooser_cmd=~/.local/bin/level-up-screen-chooser' "$c/xdg-desktop-portal-wlr/config" \
+        && pass "screen sharing asks which screen through level-up-screen-chooser" || fail "xdg-desktop-portal-wlr config"
+    grep -qE '^exec dbus-update-activation-environment --systemd .* && systemctl --user start level-up-session.target$' "$c/sway/config" \
+        && grep -qxF 'BindsTo=graphical-session.target' "$c/systemd/user/level-up-session.target" \
+        && grep -qF 'systemctl --user stop level-up-session.target graphical-session.target' "$ROOT/system/level-up-session" \
+        && pass "Sway starts graphical-session.target after sharing its environment; level-up-session stops it" \
+        || fail "graphical-session.target wiring (sway config, level-up-session.target, level-up-session)"
+    if LC_ALL=C.UTF-8 grep -rlP '[\x{e000}-\x{f8ff}]' "$c" > "$WORK/pua" 2>/dev/null; then
+        fail "icon characters written as-is (use \\uXXXX codes so they can be read and edited):"$'\n'"$(cat "$WORK/pua")"
+    else
+        pass "icons in the configs are written as \\uXXXX codes"
+    fi
+    if grep -vE '^[[:space:]]*(#|$)' "$c/swayidle/config" | grep -vqE '^(timeout [0-9]+ |before-sleep |lock |unlock |after-resume |idlehint )'; then
+        fail "swayidle config has a line swayidle does not know"
+    else
+        pass "swayidle config uses only swayidle commands"
+    fi
+}
+
 # ---------------------------------------------------------------- portability, lint
 
 t_portable() {
@@ -464,7 +669,7 @@ t_portable() {
 t_shellcheck() {
     if ! have shellcheck; then skip "ShellCheck (not installed)"; return; fi
     if (cd "$ROOT" && shellcheck -x setup.sh install.sh installer/lib.sh installer/modules/*.sh \
-        system/level-up-session bin/level-up-fastfetch tests/installer/*.sh); then
+        system/level-up-session bin/level-up-* tests/installer/*.sh tests/vm/session.sh tests/desktop/*.sh); then
         pass "ShellCheck is clean"
     else
         fail "ShellCheck found problems"
@@ -483,6 +688,12 @@ t_no_colors_or_fonts
 t_config_syntax
 t_package_names
 t_nvidia
+t_battery_watch
+t_screen_chooser
+t_power_menu
+t_window_switcher
+t_screenshot
+t_desktop_configs
 t_portable
 t_shellcheck
 

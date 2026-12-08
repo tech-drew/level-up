@@ -12,9 +12,33 @@
     padding: 0 10px;
 }
 
+#custom-launcher,
 #mode,
 #scratchpad,
 #clock,
-#tray {
-    padding: 0 12px;
+#idle_inhibitor,
+#pulseaudio,
+#network,
+#bluetooth,
+#cpu,
+#memory,
+#custom-backlight,
+#battery,
+#tray,
+#custom-power {
+    padding: 0 10px;
+}
+
+#custom-launcher,
+#custom-power {
+    padding: 0 14px;
+}
+
+/* Muted, offline or off: dimmed. */
+#pulseaudio.muted,
+#network.disconnected,
+#network.disabled,
+#bluetooth.off,
+#bluetooth.disabled {
+    opacity: 0.6;
 }

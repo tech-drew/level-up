@@ -1,0 +1,7 @@
+# Level-Up screen sharing (xdg-desktop-portal-wlr). Read when the portal starts.
+# When an app (Zoom, Firefox, OBS) asks to share a screen, the picker lists the
+# screens in Fuzzel; Esc cancels the share.
+[screencast]
+chooser_type=dmenu
+chooser_cmd=~/.local/bin/level-up-screen-chooser
+max_fps=30

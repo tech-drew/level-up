@@ -4,7 +4,9 @@
 
 # The desktop, and what the Theme Manager needs (dconf, gsettings-desktop-schemas,
 # swaybg, mesa-dri-drivers). sway-config-minimal: Sway's fallback config without
-# extra packages (Level-Up brings its own config).
+# extra packages (Level-Up brings its own config). Then (M3): lock and idle, the
+# polkit agent, notifications from scripts, JSON for the scripts, screen sharing
+# (portals), and what Waybar's buttons open (volume, Wi-Fi, Bluetooth).
 LU_PKGS_DESKTOP=(
     sway sway-config-minimal swaybg swaylock waybar fuzzel mako
     xorg-x11-server-Xwayland mesa-dri-drivers
@@ -12,6 +14,9 @@ LU_PKGS_DESKTOP=(
     adwaita-icon-theme hicolor-icon-theme
     pipewire wireplumber pipewire-pulseaudio pipewire-alsa
     wl-clipboard grim slurp brightnessctl playerctl
+    swayidle mate-polkit libnotify jq
+    xdg-desktop-portal xdg-desktop-portal-wlr xdg-desktop-portal-gtk
+    pavucontrol NetworkManager-wifi NetworkManager-tui bluez blueman
 )
 
 # Terminal tools. The last line is what LazyVim needs (a compiler and

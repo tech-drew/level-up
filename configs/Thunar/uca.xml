@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Level-Up custom actions for Thunar (right-click menu). Edit them in Thunar:
+     Edit > Configure custom actions. -->
+<actions>
+<action>
+	<icon>utilities-terminal</icon>
+	<name>Open Terminal Here</name>
+	<submenu></submenu>
+	<unique-id>level-up-terminal-here</unique-id>
+	<command>alacritty --working-directory %f</command>
+	<description>Open Alacritty in this folder</description>
+	<range></range>
+	<patterns>*</patterns>
+	<startup-notify/>
+	<directories/>
+</action>
+<action>
+	<icon>accessories-text-editor</icon>
+	<name>Edit as Text</name>
+	<submenu></submenu>
+	<unique-id>level-up-edit-as-text</unique-id>
+	<command>mousepad %F</command>
+	<description>Open the file in Mousepad</description>
+	<range></range>
+	<patterns>*</patterns>
+	<startup-notify/>
+	<other-files/>
+	<text-files/>
+</action>
+</actions>

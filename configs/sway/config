@@ -44,13 +44,27 @@ input type:touchpad {
 for_window [window_role="dialog"] floating enable
 for_window [window_type="dialog"] floating enable
 for_window [app_id="org.gnome.Calculator"] floating enable
-for_window [app_id="pavucontrol"] floating enable
+for_window [app_id="pavucontrol|org.pulseaudio.pavucontrol"] floating enable
+for_window [app_id="blueman-manager"] floating enable
+for_window [app_id="org.fedoraproject.MediaWriter"] floating enable
+for_window [app_id="xdg-desktop-portal-gtk"] floating enable
+
+### Keep the screen awake
+# A full-screen window (a video, a presentation, a call) stops the screen from
+# locking or turning off. Idle times: ~/.config/swayidle/config
+for_window [all] inhibit_idle fullscreen
 
 ### Startup
-# Share the session's environment with systemd and D-Bus (notifications, portals).
-exec dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP XDG_SESSION_TYPE
+# Share the session's environment with systemd and D-Bus (notifications, portals),
+# then tell systemd the desktop runs (graphical-session.target): the screen-sharing
+# portals only start after that.
+exec dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP XDG_SESSION_TYPE && systemctl --user reset-failed && systemctl --user start level-up-session.target
 exec waybar
 exec mako
+# Password prompts for admin actions (polkit), lock and idle, low-battery alerts.
+exec /usr/libexec/polkit-mate-authentication-agent-1
+exec swayidle -w
+exec level-up-battery-watch
 
 ### Keys
 include keybindings.conf

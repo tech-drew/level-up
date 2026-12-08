@@ -6,6 +6,30 @@
 - Initial development began around July 2025. Early changes from the first couple of months were not consistently documented, as the project was not yet being actively tracked.
 - I'm new to GitHub, Linux, scripting and programming, so this changelog format may evolve as I learn.
 
+## 2026-12-08 09:00 - Desktop: bar, menus, alerts, lock and screen sharing (milestone M3)
+
+The Sway desktop gets the everyday pieces: a full Waybar, Fuzzel menus, low-battery alerts, password prompts, lock and idle, Thunar actions, screenshots, and screen sharing of one chosen screen for Zoom, web calls and OBS. Design and reference: `docs/desktop.md`; how to share: `docs/screen-sharing.md`.
+
+### Added:
+- Waybar modules: app launcher, idle inhibitor (keep the screen awake), volume, network, Bluetooth, CPU, memory, brightness, battery and a power button. Battery, brightness and Bluetooth hide on computers that lack them.
+- Fuzzel menus in `bin/`: `level-up-power-menu` (Super+X), `level-up-windows` (Super+Tab), and `level-up-screen-chooser`, the picker that opens when an app asks to share a screen (screens numbered left to right, then windows).
+- `level-up-battery-watch`: Mako alerts at 20, 10 and 5 % while the battery discharges.
+- `level-up-screenshot`: Print (the focused screen) and Super+Shift+S (an area) save to Pictures/Screenshots and copy to the clipboard.
+- Lock and idle with swayidle (`~/.config/swayidle/config`): lock after 5 minutes, screens off after 10, lock before sleep. Full-screen windows keep the screen awake.
+- Password prompts with `mate-polkit` (GTK, so it follows the theme), for example when Fedora Media Writer writes a USB stick.
+- Screen sharing: `xdg-desktop-portal-wlr` and `xdg-desktop-portal-gtk`, with Level-Up's picker; `level-up-session.target` starts systemd's `graphical-session.target`, which the portals need.
+- Thunar: "Open Terminal Here" and "Edit as Text" actions, archives (`thunar-archive-plugin`, File Roller), video thumbnails, phones (`gvfs-mtp`).
+- Super+N and Super+Shift+N close and bring back notifications.
+- Tests: unit tests for the new scripts and configs in `tests/installer/run.sh`; `tests/desktop/vm-desktop.sh`, a live test in the VM with two screens (Firefox and OBS each capture the chosen screen; Media Writer asks for the password through polkit and writes a virtual USB stick); `tests/vm/session.sh` to drive a desktop session in the VM.
+
+### Updated:
+- `level-up-session` stops the systemd side of the session when Sway ends.
+- The brightness keys refresh Waybar. The volume control (`pavucontrol`), Blueman, Media Writer and the portal's file dialog open floating.
+- `README.md`, `docs/installer.md`, `docs/keybindings.md`, `docs/logging-locations-and-troubleshooting.md` and the test READMEs.
+
+### Removed:
+- `docs/hyprland-wayland-screen-capture.md` (Hyprland only); `docs/screen-sharing.md` replaces it.
+
 ## 2026-12-07 23:45 - Optional NVIDIA driver (milestone M2)
 
 When the installer finds an NVIDIA graphics card, it asks whether to install NVIDIA's own driver. Not tested on real hardware yet.
