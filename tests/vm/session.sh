@@ -13,6 +13,8 @@
 #   vmshot <file.png> [screen]        screenshot from the VM's screen (works on the
 #                             login and lock screens; screen 0 or 1)
 #   logout <user>             end <user>'s Sway session (back to the login screen)
+#   unlock <user>             type a new random password for <user> on the lock screen
+#                             (swaylock), as a person would
 #   keys <key> [key...]       press keys on the VM's keyboard, one after the other
 #                             (Linux key names: KEY_A, KEY_ENTER, KEY_ESC, ...)
 #   type <text>               type letters, digits, '-', '.', '/', ' ' and ':' on the VM's keyboard
@@ -117,6 +119,17 @@ cmd_vmshot() {
     rm -f "$tmp"
 }
 
+cmd_unlock() {
+    local u="${1:?usage: unlock <user>}" s pw
+    s="$(LC_ALL=C tr -dc 'a-z0-9' < <(head -c 4096 /dev/urandom))"
+    pw="${s:0:24}"
+    printf '%s:%s\n' "$u" "$pw" | as_user "$u" 'sudo chpasswd'
+    keys KEY_ESC
+    sleep 0.5
+    type_text "$pw"; keys KEY_ENTER
+    pw=""
+}
+
 cmd_logout() {
     local u="${1:?usage: logout <user>}"
     cmd_run "$u" 'swaymsg -q exit' || true
@@ -129,7 +142,8 @@ case "${1:-}" in
     shot)   shift; cmd_shot "$@" ;;
     vmshot) shift; cmd_vmshot "$@" ;;
     logout) shift; cmd_logout "$@" ;;
+    unlock) shift; cmd_unlock "$@" ;;
     keys)   shift; keys "$@" ;;
     type)   shift; type_text "$*" ;;
-    *)      sed -n '2,21p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 1 ;;
+    *)      sed -n '2,23p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

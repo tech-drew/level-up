@@ -1,0 +1,10 @@
+# Level-Up: the running Sway session, for systemd. Sway starts it when it starts
+# (after sharing its environment); level-up-session stops it when Sway ends.
+# It holds up graphical-session.target, which the screen-sharing portals and
+# other desktop services wait for.
+[Unit]
+Description=Level-Up Sway session
+Documentation=man:systemd.special(7)
+BindsTo=graphical-session.target
+Wants=graphical-session-pre.target
+After=graphical-session-pre.target

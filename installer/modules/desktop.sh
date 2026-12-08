@@ -7,7 +7,7 @@
 LU_LAZYVIM_REPO="https://github.com/LazyVim/starter"
 
 mod_desktop() {
-    local c="$LEVEL_UP_ROOT/configs"
+    local c="$LEVEL_UP_ROOT/configs" b before
     install_file "$c/sway/config" "$LU_CONFIG/sway/config"
     install_file "$c/sway/keybindings.conf" "$LU_CONFIG/sway/keybindings.conf"
     ensure_dir "$LU_CONFIG/sway/config.d"
@@ -28,7 +28,13 @@ mod_desktop() {
     install_file "$c/fastfetch/config.jsonc" "$LU_CONFIG/fastfetch/config.jsonc"
     install_file "$c/tmux/tmux.conf" "$LU_CONFIG/tmux/tmux.conf"
     install_file "$c/zsh/zshrc" "$HOME/.zshrc"
-    local b
+    # Sway starts this target, so systemd knows the desktop runs (the portals need it).
+    before=$LU_CHANGES
+    install_file "$c/systemd/user/level-up-session.target" "$LU_CONFIG/systemd/user/level-up-session.target"
+    if (( LU_CHANGES > before )); then
+        # Tell a running systemd user manager; without one it reads the file at the next login.
+        systemctl --user daemon-reload >> "$LU_LOG" 2>&1 || true
+    fi
     for b in level-up-fastfetch level-up-power-menu level-up-windows level-up-screen-chooser \
         level-up-battery-watch level-up-screenshot; do
         ensure_link "$LEVEL_UP_ROOT/bin/$b" "$LU_BIN/$b"

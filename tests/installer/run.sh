@@ -623,6 +623,11 @@ t_desktop_configs() {
     grep -qxF 'chooser_type=dmenu' "$c/xdg-desktop-portal-wlr/config" \
         && grep -qxF 'chooser_cmd=~/.local/bin/level-up-screen-chooser' "$c/xdg-desktop-portal-wlr/config" \
         && pass "screen sharing asks which screen through level-up-screen-chooser" || fail "xdg-desktop-portal-wlr config"
+    grep -qE '^exec dbus-update-activation-environment --systemd .* && systemctl --user start level-up-session.target$' "$c/sway/config" \
+        && grep -qxF 'BindsTo=graphical-session.target' "$c/systemd/user/level-up-session.target" \
+        && grep -qF 'systemctl --user stop level-up-session.target graphical-session.target' "$ROOT/system/level-up-session" \
+        && pass "Sway starts graphical-session.target after sharing its environment; level-up-session stops it" \
+        || fail "graphical-session.target wiring (sway config, level-up-session.target, level-up-session)"
     if LC_ALL=C.UTF-8 grep -rlP '[\x{e000}-\x{f8ff}]' "$c" > "$WORK/pua" 2>/dev/null; then
         fail "icon characters written as-is (use \\uXXXX codes so they can be read and edited):"$'\n'"$(cat "$WORK/pua")"
     else

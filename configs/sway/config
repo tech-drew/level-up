@@ -54,8 +54,10 @@ for_window [app_id="org.fedoraproject.MediaWriter"] floating enable
 for_window [all] inhibit_idle fullscreen
 
 ### Startup
-# Share the session's environment with systemd and D-Bus (notifications, portals).
-exec dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP XDG_SESSION_TYPE
+# Share the session's environment with systemd and D-Bus (notifications, portals),
+# then tell systemd the desktop runs (graphical-session.target): the screen-sharing
+# portals only start after that.
+exec dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP XDG_SESSION_TYPE && systemctl --user reset-failed && systemctl --user start level-up-session.target
 exec waybar
 exec mako
 # Password prompts for admin actions (polkit), lock and idle, low-battery alerts.
