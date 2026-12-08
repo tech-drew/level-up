@@ -1,4 +1,4 @@
-# Open items (2026-12-08, after M4)
+# Open items (2026-12-08, after M5)
 
 ## Owner (real hardware)
 
@@ -6,6 +6,7 @@
 - NVIDIA module on a real NVIDIA card (D-018; tested in the VM with a fake card only).
 - Power modes (Level-Up Settings > Power): check that Power saver / Performance change something on a real laptop (the VM only has the placeholder driver).
 - D-021: `power-profiles-daemon` requires `/usr/bin/python3` (its `powerprofilesctl` script; Fedora Server already has Python). The owner may veto it.
+- M5 defaults (D-022): automatic updates on after install, backups off until turned on. The owner may want other defaults.
 
 ## Real hardware only (report as unverified)
 

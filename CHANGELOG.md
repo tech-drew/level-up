@@ -6,6 +6,25 @@
 - Initial development began around July 2025. Early changes from the first couple of months were not consistently documented, as the project was not yet being actively tracked.
 - I'm new to GitHub, Linux, scripting and programming, so this changelog format may evolve as I learn.
 
+## 2026-12-08 12:09 - Maintenance: automatic updates and backups (milestone M5)
+
+Automatic updates with Fedora's dnf5-automatic, and daily restic backups of `/home` and `/etc`, both switched on the new **Maintenance** page of Level-Up Settings. Design: `docs/maintenance.md`.
+
+### Added:
+- **Automatic updates** (on after install): `dnf5-plugin-automatic` installs the updates it finds once a day and never restarts the machine (`/etc/dnf/automatic.conf.d/50-level-up.conf`).
+- **Backups** (off until you turn them on): `restic` backs up `/home` and `/etc` once a day (`level-up-backup.timer`, `Persistent=true`), encrypted with a random password made on the machine (`/etc/level-up/backup.key`, root only). Caches, the trash and container images are left out; 7 daily, 4 weekly and 12 monthly backups are kept. A missing backup folder (an unplugged drive) is an error, never a new empty backup.
+- `level-up-maintenance` (root helper, `/usr/local/bin`): `status`, `updates on|off`, `backup on|off|folder|now|run|snapshots|restore|key`. Level-Up Settings runs it through `pkexec` with its own polkit action (one password prompt covers five minutes).
+- Level-Up Settings, **Maintenance**: the two switches, the backup folder (Change…), the last backup and Back up now, a warning when the backup is on the same disk; `level-up-settings updates|backup` on the command line.
+- Installer module `maintenance` (between `apps` and `nvidia`). The first install turns automatic updates on; re-runs leave both switches alone.
+- Tests: unit tests for the page's text, and a `maintenance` check in `tests/desktop/vm-desktop.sh` (both switches through the password prompt, Back up now, a restore, the timer firing, a check-only dnf5-automatic run).
+
+### Updated:
+- Docs: `settings-app.md`, `installer.md`, README; the installer's "Continue?" text mentions automatic updates.
+
+### Verified (VM, two screens):
+- From `clean-install`: `vm-e2e.sh` 20/20 (both users); `vm-desktop.sh` 32/32 for `lvtest` and 32/32 for `qa-second` (10 new `maintenance` checks: both switches through the password prompt, Back up now, a restore with the same bytes and owner, the timer firing, a check-only dnf5-automatic run); `run-in-vm.sh` 93 passed, 1 skipped (NVIDIA names), ShellCheck clean.
+- Also by hand: a folder with other files gets a `level-up-backup` folder inside it; an unplugged drive fails the backup with "is the drive connected?" and creates nothing; a backup made with another password is refused; system folders such as `/etc` are refused.
+
 ## 2026-12-08 11:23 - Level-Up Settings: displays, keys, power (milestone M4)
 
 A settings app for the Sway desktop, in GJS with GTK 4 and libadwaita (D-004), so it follows the theme. Super+I opens it, or "Level-Up Settings" in the app launcher. Design: `docs/settings-app.md`.
