@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2016 # the single-quoted commands run in the VM, which expands them
-# Live desktop test (M3) in the test VM, with two screens. Nothing is installed or
+# Live desktop test (M3, M4) in the test VM, with two screens. Nothing is installed or
 # tested on this machine: it only runs virsh, ssh and ImageMagick here. The VM must
 # have Level-Up installed for the user (tests/installer/vm-e2e.sh, or a snapshot).
 #
 # It logs the user in at the login screen, then checks (screenshots in --out):
-#   session     Waybar, Mako, the polkit agent, swayidle and the battery alerts run;
+#   session     Waybar, Mako, the polkit agent, swayidle, the battery alerts, kanshi run;
 #               systemd's graphical-session.target is active
 #   menus       the power menu and the window switcher open in Fuzzel
 #   battery     a fake battery at 15 %, then 8 %, gives a notice, then a critical one
@@ -18,6 +18,9 @@
 #   obs         OBS's "Screen Capture (PipeWire)" of the left screen: size and picture
 #   polkit      Fedora Media Writer writes an image to a virtual USB stick after a
 #               polkit password prompt
+#   settings    Level-Up Settings: drag-to-arrange in the window (Apply, Keep, and
+#               going back after 15 s), rotate, Duplicate and Extend, a workspace per
+#               screen, a new key set in the window, idle times, power mode
 #
 # The screens: left "Virtual-2" 1024x768, solid green; right "Virtual-1" 1280x800.
 # The VM's second screen needs the kernel setting video=Virtual-2:...e (no viewer is
@@ -43,7 +46,7 @@ while (( $# )); do
         --user) U="${2:?}"; shift 2 ;;
         --out)  OUT="${2:?}"; shift 2 ;;
         --only) ONLY="${2:?}"; shift 2 ;;
-        *)      sed -n '2,26p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 1 ;;
+        *)      sed -n '2,29p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 1 ;;
     esac
 done
 
@@ -119,11 +122,11 @@ fi
 # ---------------------------------------------------------------- session
 
 if want session; then
-    out="$(in_session 'for p in waybar mako "polkit-mate-authentication-agent-1" "swayidle -w" level-up-battery-watch; do
+    out="$(in_session 'for p in waybar mako "polkit-mate-authentication-agent-1" "swayidle -w" level-up-battery-watch kanshi; do
             pgrep -u "$(id -u)" -f "$p" | grep -vqx "$$" || echo "not running: $p"
         done
         systemctl --user -q is-active level-up-session.target graphical-session.target || echo "graphical-session.target is not active"')"
-    if [[ -z "$out" ]]; then pass "session: Waybar, Mako, polkit agent, swayidle, battery alerts run; graphical-session.target is active"
+    if [[ -z "$out" ]]; then pass "session: Waybar, Mako, polkit agent, swayidle, battery alerts, kanshi run; graphical-session.target is active"
     else fail "session: $out"; fi
     shot desktop-right.png
     shot desktop-left.png Virtual-2
@@ -338,6 +341,180 @@ EOF
     fi
 fi
 
+# ---------------------------------------------------------------- settings app (M4)
+
+# The settings app's files back to the installer's first copies, and the screens as
+# set up above (a saved layout would move them).
+settings_reset() {
+    in_session 'pkill -f "[s]ettings-app/main.js" || true; level-up-mirror stop
+        d=~/.config/level-up/settings; s=~/.local/share/level-up/configs/level-up-settings
+        rm -f $d/settings.json $d/sway-keys.conf $d/sway-workspaces.conf
+        cp $s/kanshi.conf $s/swayidle.conf $d/
+        swaymsg -q reload; sleep 1
+        swaymsg -q output Virtual-2 mode 1024x768 position 0 0 transform normal scale 1
+        swaymsg -q output Virtual-1 mode 1280x800 position 1024 0 transform normal scale 1
+        swaymsg -q focus output Virtual-1'
+}
+
+# "x y" on the screen of the middle of the settings window's widget <name>, from the
+# app's debug file (LEVEL_UP_SETTINGS_DEBUG): widget bounds inside the window.
+settings_at() {
+    local items
+    items="$(in_session 'cat /tmp/lu-settings.json 2>/dev/null')" || return 1
+    in_session 'swaymsg -t get_tree -r' | jq -r --argjson d "${items:-{\}}" --arg n "$1" '
+        ([.. | objects | select(.app_id? == "org.levelup.Settings")][0]) as $w
+        | $d.items[$n] as $r | select($w != null and $r != null)
+        | "\($w.rect.x + $w.window_rect.x + $r[0] + $r[2] / 2 | floor) \($w.rect.y + $w.window_rect.y + $r[1] + $r[3] / 2 | floor)"'
+}
+wait_at() {
+    local i p
+    for (( i = 0; i < 20; i++ )); do
+        p="$(settings_at "$1")"
+        if [[ -n "$p" ]]; then printf '%s\n' "$p"; return 0; fi
+        sleep 0.5
+    done
+    return 1
+}
+mouse_click() {
+    in_session "swaymsg -q seat seat0 cursor set $1 $2; sleep 0.3; swaymsg -q seat seat0 cursor press button1
+        sleep 0.1; swaymsg -q seat seat0 cursor release button1"
+    sleep 1
+}
+# Click the middle of the settings window's widget <name>.
+click_at() {
+    local p cx cy
+    p="$(wait_at "$1")" || return 1
+    read -r cx cy <<< "$p"
+    mouse_click "$cx" "$cy"
+}
+mouse_drag() {
+    in_session "swaymsg -q seat seat0 cursor set $1 $2; sleep 0.3; swaymsg -q seat seat0 cursor press button1; sleep 0.2
+        for i in 1 2 3 4 5 6 7 8 9 10; do
+            swaymsg -q seat seat0 cursor set \$(( $1 + ($3 - $1) * i / 10 )) \$(( $2 + ($4 - $2) * i / 10 )); sleep 0.05
+        done
+        sleep 0.2; swaymsg -q seat seat0 cursor release button1"
+    sleep 1
+}
+settings_open() {
+    in_session "rm -f /tmp/lu-settings.json; swaymsg -q exec 'env LEVEL_UP_SETTINGS_DEBUG=/tmp/lu-settings.json level-up-settings --page $1'"
+}
+# "x,y" of a screen in Sway's layout.
+pos_of() { in_session "swaymsg -t get_outputs -r | jq -r '.[] | select(.name == \"$1\") | \"\(.rect.x),\(.rect.y)\"'"; }
+count_app() { in_session "swaymsg -t get_tree -r | jq '[.. | objects | select(.app_id? == \"$1\")] | length'"; }
+
+if want settings; then
+    settings_reset
+    # Displays in the window: drag the left screen past the right one, Apply, Keep.
+    settings_open displays
+    if a="$(wait_at screen:Virtual-2)" && b="$(wait_at screen:Virtual-1)"; then
+        read -r x1 y1 <<< "$a"; read -r x2 y2 <<< "$b"
+        mouse_drag "$x1" "$y1" "$(( x2 + 250 ))" "$y2"
+        click_at apply
+        if wait_at button:Keep >/dev/null; then
+            shot settings-keep.png
+            click_at button:Keep
+        fi
+        sleep 1
+        l="$(pos_of Virtual-1) $(pos_of Virtual-2)"
+        in_session 'swaymsg -q reload'; sleep 2
+        if [[ "$l" == "0,0 1280,0" && "$(pos_of Virtual-1) $(pos_of Virtual-2)" == "$l" ]]; then
+            pass "settings: drag-to-arrange in the window, Apply, Keep: Virtual-2 now right of Virtual-1, kept after a Sway reload (settings-keep.png)"
+        else
+            fail "settings: drag-to-arrange gave '$l' (want '0,0 1280,0'), after reload '$(pos_of Virtual-1) $(pos_of Virtual-2)'"
+        fi
+        # Drag it back and Apply, but answer nothing: after 15 seconds the old layout returns.
+        read -r x1 y1 <<< "$(wait_at screen:Virtual-2)"; read -r x2 y2 <<< "$(wait_at screen:Virtual-1)"
+        mouse_drag "$x1" "$y1" "$(( x2 - 250 ))" "$y2"
+        click_at apply
+        sleep 2
+        mid="$(pos_of Virtual-1) $(pos_of Virtual-2)"
+        sleep 16
+        if [[ "$mid" == "1024,0 0,0" && "$(pos_of Virtual-1) $(pos_of Virtual-2)" == "0,0 1280,0" ]]; then
+            pass "settings: an unanswered \"Keep these display settings?\" goes back after 15 seconds"
+        else
+            fail "settings: revert: during '$mid' (want '1024,0 0,0'), after '$(pos_of Virtual-1) $(pos_of Virtual-2)' (want '0,0 1280,0')"
+        fi
+    else
+        fail "settings: the window did not open on Displays (no /tmp/lu-settings.json)"
+    fi
+    in_session 'pkill -f "[s]ettings-app/main.js" || true'
+
+    # Rotate: the left screen turns, the other moves to its new edge, kanshi keeps it.
+    in_session 'level-up-settings displays set Virtual-1 x=0 y=0 Virtual-2 x=1280 y=0' >/dev/null
+    in_session 'level-up-settings displays set Virtual-1 rotate=90' >/dev/null
+    in_session 'swaymsg -q reload'; sleep 2
+    r="$(in_session 'swaymsg -t get_outputs -r | jq -r ".[] | \"\(.name) \(.transform) \(.rect.x),\(.rect.y) \(.rect.width)x\(.rect.height)\"" | sort | tr "\n" " "')"
+    if [[ "$r" == "Virtual-1 90 0,0 800x1280 Virtual-2 normal 800,0 1024x768 " ]]; then
+        shot settings-rotated.png Virtual-1
+        pass "settings: rotate Virtual-1 90 degrees; Virtual-2 moves to its edge; kept after a Sway reload"
+    else
+        fail "settings: rotate gave '$r'"
+    fi
+    in_session 'level-up-settings displays set Virtual-1 rotate=0' >/dev/null
+
+    # Duplicate Virtual-1 on Virtual-2 (wl-mirror, full screen), then Extend again.
+    in_session 'level-up-settings displays duplicate Virtual-1 Virtual-2' >/dev/null; sleep 2
+    on="$(in_session 'swaymsg -t get_tree -r | jq -r "[.. | objects | select(.type? == \"output\")] | map(select([.. | objects | select(.app_id? == \"at.yrlf.wl_mirror\" and .fullscreen_mode == 1)] | length > 0) | .name) | join(\" \")"')"
+    shot settings-duplicate.png Virtual-2
+    in_session 'swaymsg -q reload'; sleep 2
+    n="$(count_app at.yrlf.wl_mirror)"
+    in_session 'level-up-settings displays extend' >/dev/null; sleep 1
+    if [[ "$on" == "Virtual-2" && "$n" == 1 && "$(count_app at.yrlf.wl_mirror)" == 0 ]]; then
+        pass "settings: Duplicate shows Virtual-1 full screen on Virtual-2 (one mirror, also after a reload); Extend stops it (settings-duplicate.png)"
+    else
+        fail "settings: duplicate: mirror on '$on' (want Virtual-2), mirrors after reload $n (want 1), after Extend $(count_app at.yrlf.wl_mirror) (want 0)"
+    fi
+
+    # A workspace per screen.
+    in_session 'level-up-settings workspace 3 Virtual-2 && level-up-settings workspace 4 Virtual-1 && swaymsg -q reload' >/dev/null; sleep 2
+    w="$(in_session 'swaymsg -q workspace number 3; swaymsg -q workspace number 4
+        swaymsg -t get_workspaces -r | jq -r ".[] | select(.name == \"3\" or .name == \"4\") | \"\(.name)@\(.output)\"" | sort | tr "\n" " "
+        swaymsg -q workspace number 1')"
+    if [[ "$w" == "3@Virtual-2 4@Virtual-1 " ]]; then
+        pass "settings: workspace 3 opens on Virtual-2 and workspace 4 on Virtual-1 (after a Sway reload)"
+    else
+        fail "settings: workspaces: '$w'"
+    fi
+
+    # A new key in the window: Super+Y for the terminal; Super+T then does nothing.
+    settings_open keys
+    if click_at 'key:$mod+t'; then
+        sleep 1
+        virsh_ send-key "$VM_NAME" --codeset linux KEY_LEFTMETA KEY_Y >/dev/null
+        sleep 2
+        in_session 'pkill -f "[s]ettings-app/main.js" || true'; sleep 1
+        t0="$(count_app Alacritty)"
+        virsh_ send-key "$VM_NAME" --codeset linux KEY_LEFTMETA KEY_T >/dev/null; sleep 2
+        t1="$(count_app Alacritty)"
+        virsh_ send-key "$VM_NAME" --codeset linux KEY_LEFTMETA KEY_Y >/dev/null; sleep 2
+        t2="$(count_app Alacritty)"
+        in_session 'pkill -x alacritty || true'
+        if [[ "$t1" == "$t0" && "$t2" == "$(( t0 + 1 ))" ]] && in_session 'grep -qx "bindsym \$mod+y exec \$term" ~/.config/level-up/settings/sway-keys.conf'; then
+            pass "settings: Terminal moved to Super+Y in the window (keys reach the app while it listens); Super+T no longer opens one"
+        else
+            fail "settings: keys: terminals $t0, after Super+T $t1 (want $t0), after Super+Y $t2 (want $(( t0 + 1 )))"
+        fi
+    else
+        fail "settings: the window did not open on Keyboard"
+    fi
+
+    # Idle times and the power mode (placeholder driver in the VM: power-saver, balanced).
+    in_session 'level-up-settings idle 120 300'; sleep 1
+    i="$(in_session 'pgrep -u "$(id -u)" -a swayidle | grep -c -- "-C .*/level-up/settings/swayidle.conf"; grep -cE "^timeout (120|300) " ~/.config/level-up/settings/swayidle.conf' | tr '\n' ' ')"
+    pm="$(in_session 'swaymsg -q exec "level-up-settings power power-saver > /tmp/lu-power 2>&1"; sleep 2; cat /tmp/lu-power
+        swaymsg -q exec "level-up-settings power balanced > /tmp/lu-power 2>&1"; sleep 2; cat /tmp/lu-power')"
+    if [[ "$i" == "1 2 " ]]; then pass "settings: lock after 2 minutes, screens off after 5: swayidle restarted with the new file"
+    else fail "settings: idle: '$i' (want '1 2 ')"; fi
+    if [[ "$pm" == "power-saver "*$'\n'"balanced "* ]]; then
+        pass "settings: power mode switches (power-saver, balanced) through power-profiles-daemon (placeholder driver; real effect unverified)"
+    else
+        fail "settings: power: $pm"
+    fi
+    if in_session 'pgrep -x swaynag' >/dev/null; then fail "settings: Sway shows a config error bar (swaynag)"
+    else pass "settings: no Sway config errors after all the changes"; fi
+    settings_reset
+fi
+
 # ---------------------------------------------------------------- end
 
 VM_USER="$U" "$VM" ssh 'sudo ausearch -m avc -ts boot 2>/dev/null || true' > "$OUT/selinux-denials.txt"
@@ -346,7 +523,7 @@ if grep -q denied "$OUT/selinux-denials.txt"; then
 else
     pass "no SELinux denials since boot"
 fi
-in_session 'swaymsg -q exec "swayidle -w"' || true
+in_session 'swaymsg -q exec "swayidle -w -C ~/.config/level-up/settings/swayidle.conf"' || true
 
 echo
 echo "Desktop: $PASS passed, $FAIL failed. Evidence: $OUT"

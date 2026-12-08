@@ -38,7 +38,7 @@ inlib() {
 }
 
 # The files Level-Up ships (installed or run on a user's machine).
-SHIPPED=(setup.sh install.sh installer configs system bin theme-manager themes docs/installer.md docs/desktop.md docs/screen-sharing.md)
+SHIPPED=(setup.sh install.sh installer configs system bin settings-app theme-manager themes docs/installer.md docs/desktop.md docs/screen-sharing.md docs/settings-app.md)
 
 # ---------------------------------------------------------------- lib.sh
 
@@ -253,7 +253,7 @@ t_wiring_lines() {
     [[ "$(first_rule "$c/gtk-4.0/gtk.css")" == '@import url("../level-up/theme/gtk4.css");' ]] || { ok=0; echo "  gtk4"; }
     grep -qxF 'import = ["~/.config/level-up/theme/alacritty.toml"]' "$c/alacritty/alacritty.toml" || { ok=0; echo "  alacritty"; }
     grep -qF 'swaylock -f -C ~/.config/level-up/theme/swaylock.conf' "$c/sway/config" || { ok=0; echo "  swaylock"; }
-    grep -qF 'swaylock -f -C ~/.config/level-up/theme/swaylock.conf' "$c/swayidle/config" || { ok=0; echo "  swayidle (lock)"; }
+    grep -qF 'swaylock -f -C ~/.config/level-up/theme/swaylock.conf' "$c/level-up-settings/swayidle.conf" || { ok=0; echo "  swayidle (lock)"; }
     grep -qF "'color_theme = \"level-up\"'" "$ROOT/installer/modules/theme.sh" \
         && grep -qF '"../../level-up/theme/btop.theme"' "$ROOT/installer/modules/theme.sh" || { ok=0; echo "  btop"; }
     (( ok )) && pass "every base config has its theme wiring line (8 apps, and the idle lock)" || fail "wiring lines missing (above)"
@@ -635,11 +635,27 @@ t_desktop_configs() {
     else
         pass "icons in the configs are written as \\uXXXX codes"
     fi
-    if grep -vE '^[[:space:]]*(#|$)' "$c/swayidle/config" | grep -vqE '^(timeout [0-9]+ |before-sleep |lock |unlock |after-resume |idlehint )'; then
+    if grep -vE '^[[:space:]]*(#|$)' "$c/level-up-settings/swayidle.conf" | grep -vqE '^(timeout [0-9]+ |before-sleep |lock |unlock |after-resume |idlehint )'; then
         fail "swayidle config has a line swayidle does not know"
     else
         pass "swayidle config uses only swayidle commands"
     fi
+}
+
+# ---------------------------------------------------------------- settings app (M4)
+
+# The GJS unit tests (tests/settings-app/unit.js); each of their lines counts here.
+t_settings_app() {
+    if ! have gjs; then skip "settings app unit tests (gjs not installed)"; return; fi
+    local out line
+    out="$(cd "$ROOT" && gjs -m tests/settings-app/unit.js 2>&1)" || true
+    while IFS= read -r line; do
+        case "$line" in
+            "ok    "*) pass "settings app: ${line#ok    }" ;;
+            "FAIL  "*) fail "settings app: ${line#FAIL  }" ;;
+        esac
+    done <<< "$out"
+    grep -qE "^(ok|FAIL)  " <<< "$out" || fail "settings app unit tests did not run:"$'\n'"$out"
 }
 
 # ---------------------------------------------------------------- portability, lint
@@ -694,6 +710,7 @@ t_power_menu
 t_window_switcher
 t_screenshot
 t_desktop_configs
+t_settings_app
 t_portable
 t_shellcheck
 
