@@ -7,6 +7,7 @@ import Gtk from 'gi://Gtk?version=4.0';
 import * as store from '../lib/store.js';
 import {DisplaysPage} from './displays.js';
 import {KeysPage} from './keys.js';
+import {MaintenancePage} from './maintenance.js';
 import {PowerPage} from './power.js';
 
 export const APP_ID = 'org.levelup.Settings';
@@ -42,6 +43,8 @@ function build(app, page) {
     stack.add_titled_with_icon(new DisplaysPage(ctx).widget, 'displays', 'Displays', 'video-display-symbolic');
     stack.add_titled_with_icon(new KeysPage(ctx).widget, 'keys', 'Keyboard', 'input-keyboard-symbolic');
     stack.add_titled_with_icon(new PowerPage(ctx).widget, 'power', 'Power', 'battery-good-symbolic');
+    stack.add_titled_with_icon(new MaintenancePage(ctx).widget, 'maintenance', 'Maintenance',
+        'emblem-system-symbolic');
     if (page) stack.set_visible_child_name(page);
     toasts.set_child(stack);
 

@@ -3,10 +3,11 @@
 import * as displays from './lib/displays.js';
 import * as idle from './lib/idle.js';
 import * as keys from './lib/keys.js';
+import * as maint from './lib/maintenance.js';
 import * as power from './lib/power.js';
 import * as store from './lib/store.js';
 
-export const COMMANDS = ['displays', 'workspace', 'keys', 'idle', 'power'];
+export const COMMANDS = ['displays', 'workspace', 'keys', 'idle', 'power', 'updates', 'backup'];
 
 const say = t => print(t);
 class UsageError extends Error {}
@@ -125,6 +126,28 @@ function keysCommand(settings, args) {
     if (!r.ok) throw new Error(r.error);
 }
 
+// updates [on|off], backup [on|off|now|folder DIR]: changes go through pkexec (password prompt).
+function maintenanceCommand(cmd, rest) {
+    const ok = cmd === 'updates' ? ['on', 'off'] : ['on', 'off', 'now', 'folder'];
+    if (rest.length) {
+        need(ok.includes(rest[0]) && (rest[0] !== 'folder' || rest.length === 2),
+            cmd === 'updates' ? 'updates [on|off]' : 'backup [on|off|now|folder DIR]');
+        const r = maint.runSync([cmd, ...rest]);
+        if (!r.ok) throw new Error(r.message);
+        say(r.message);
+    }
+    const st = maint.state();
+    if (!st.available) throw new Error(st.error);
+    if (cmd === 'updates') {
+        say(`updates: ${st.updates.enabled ? 'on' : 'off'}; ${maint.updatesText(st.updates)}`);
+    } else {
+        const b = st.backup;
+        say(`backup: ${b.enabled ? 'on' : 'off'}; ${maint.backupSwitchText(b)}`);
+        say(`folder: ${maint.folderText(b)}${b.same_disk ? ' (same disk as /home)' : ''}`);
+        say(`last: ${maint.lastBackupText(b).text}`);
+    }
+}
+
 export function main(args) {
     const settings = store.load();
     const [cmd, ...rest] = args;
@@ -151,6 +174,8 @@ export function main(args) {
             settings.idle = {lock, off};
             const r = idle.apply(settings);
             if (!r.ok) throw new Error(r.error);
+        } else if (cmd === 'updates' || cmd === 'backup') {
+            maintenanceCommand(cmd, rest);
         } else if (cmd === 'power') {
             if (rest[0]) power.set(rest[0]);
             const s = power.state();

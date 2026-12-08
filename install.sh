@@ -15,7 +15,7 @@ export LEVEL_UP_ROOT
 # shellcheck source=installer/lib.sh
 source "$LEVEL_UP_ROOT/installer/lib.sh"
 
-MODULES=(packages fonts login desktop theme apps nvidia)
+MODULES=(packages fonts login desktop theme apps maintenance nvidia)
 
 usage() { sed -n '2,10p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
@@ -84,6 +84,8 @@ Level-Up will set up its Sway desktop on this machine:
   - install Fedora packages (desktop, terminal tools, apps) with sudo
   - make greetd + tuigreet the login screen and boot to it
   - make Zsh your login shell
+  - turn on automatic updates (Fedora's dnf5-automatic); backups stay off until
+    you turn them on in Level-Up Settings
   - write its configs in ~/.config (any file of yours it replaces is backed up
     to ~/.local/state/level-up/backup/)
 Only Fedora's own repositories are used.

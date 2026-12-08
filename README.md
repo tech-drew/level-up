@@ -154,7 +154,8 @@ Optional guides and resources are available in the [docs](docs/) folder, includi
 - [Installer](docs/installer.md) – How the one-line install works.
 - [Keybindings](docs/keybindings.md) – All the keys.
 - [Desktop](docs/desktop.md) – The bar, menus, notifications, lock, screenshots and screen sharing.
-- [Settings](docs/settings-app.md) – Level-Up Settings (Super+I): displays, keyboard shortcuts, power.
+- [Settings](docs/settings-app.md) – Level-Up Settings (Super+I): displays, keyboard shortcuts, power, updates and backups.
+- [Maintenance](docs/maintenance.md) – automatic updates (dnf5-automatic) and daily backups of /home and /etc (restic), and how to restore.
 - [Screen Sharing](docs/screen-sharing.md) – Zoom, web calls and OBS.
 - [Theme Manager](docs/theme-manager.md) – How themes work.
 - [Post-Install Resources](docs/post-install-resources.md) – Optional tools, drivers, and tweaks.

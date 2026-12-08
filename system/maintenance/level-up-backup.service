@@ -1,0 +1,12 @@
+# Level-Up: one backup of /home and /etc with restic (docs/maintenance.md).
+# Started by level-up-backup.timer, or "Back up now" in Level-Up Settings.
+[Unit]
+Description=Level-Up backup of /home and /etc
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/level-up-maintenance backup run
+Nice=19
+CPUSchedulingPolicy=batch
+IOSchedulingClass=idle

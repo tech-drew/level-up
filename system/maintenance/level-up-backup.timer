@@ -1,0 +1,12 @@
+# Level-Up: a backup every day, or at the next boot if the machine was off
+# (docs/maintenance.md). Switched on and off in Level-Up Settings.
+[Unit]
+Description=Daily Level-Up backup
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

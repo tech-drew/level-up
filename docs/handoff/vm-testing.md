@@ -10,7 +10,8 @@ VM `level-up-test` (libvirt session, Fedora Server 45). Never test on the develo
 | `m1-apps` | + M1 packages |
 | `m2-desktop` | + real M2 one-liner for `lvtest` and `qa-second` |
 | `m3-desktop` | + M3 for both users, second-screen kernel arg, ShellCheck, Firefox/OBS test profiles. |
-| `m4-settings` | + M4 (`feature/settings-app` from the e2e bundle) for both users, after the full test run. **Start M5 here** |
+| `m4-settings` | + M4 (`feature/settings-app` from the e2e bundle) for both users, after the full test run. |
+| `m5-maintenance` | + M5 (`feature/maintenance` from the e2e bundle) for both users, after the full test run; automatic updates on, backups off, ShellCheck installed. **Start M6 here** |
 
 `vm.sh revert` loses anything installed after the snapshot.
 
@@ -46,3 +47,5 @@ Long tests (e2e about 10 minutes, desktop about 5): run them in the background, 
 - Widget positions in Level-Up Settings: start it with `LEVEL_UP_SETTINGS_DEBUG=<file>`; it writes each marked widget's bounds inside the window (add Sway's window `rect`).
 - A key chord: `virsh send-key --codeset linux KEY_LEFTMETA KEY_Y` (one call presses both).
 - `vm-desktop.sh --only settings` saves its own screen layout through the app (a reload would undo hand-set screens) and stops swayidle while it runs.
+- `vm-desktop.sh --only maintenance` resets the backup state first and at the end (no backup, timer off, updates on), so it runs the same for each user. It makes the backup timer fire with a runtime drop-in in `/run/systemd/system/level-up-backup.timer.d/`.
+- Polkit `auth_admin_keep` is per calling process: the settings window asks once for several changes; each `level-up-settings` command asks again.

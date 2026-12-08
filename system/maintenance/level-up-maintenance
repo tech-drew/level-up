@@ -1,0 +1,274 @@
+#!/usr/bin/env bash
+# Level-Up maintenance: automatic updates (dnf5-automatic) and daily backups of /home
+# and /etc (restic). Design: docs/maintenance.md. The installer copies this file to
+# /usr/local/bin (owned by root); Level-Up Settings runs it through pkexec.
+#
+# Usage: level-up-maintenance status              both features, as JSON (any user)
+#        level-up-maintenance updates on|off
+#        level-up-maintenance backup on [FOLDER]   make the backup if needed, start the timer
+#        level-up-maintenance backup off           stop the timer (the backup stays)
+#        level-up-maintenance backup folder FOLDER back up to another folder
+#        level-up-maintenance backup now           back up now, in the background
+#        level-up-maintenance backup run           one backup (what the timer starts)
+#        level-up-maintenance backup snapshots     list the backups
+#        level-up-maintenance backup restore [--snapshot ID] [--path PATH]... --target DIR
+#        level-up-maintenance backup key           print the backup password
+# Everything but "status" needs root.
+set -euo pipefail
+umask 077
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin
+
+CONF=/etc/level-up/backup.conf
+KEY=/etc/level-up/backup.key
+STATUS=/var/lib/level-up/backup-status.json
+DEFAULT_REPO=/var/lib/level-up/backup
+CACHE=/var/cache/level-up/restic
+UPDATES_TIMER=dnf5-automatic.timer
+UPDATES_SERVICE=dnf5-automatic.service
+BACKUP_TIMER=level-up-backup.timer
+BACKUP_SERVICE=level-up-backup.service
+HOMES=/home
+SOURCES=("$HOMES" /etc)
+KEEP=(--keep-daily 7 --keep-weekly 4 --keep-monthly 12)
+
+die() { printf 'level-up-maintenance: %s\n' "$*" >&2; exit 1; }
+usage() { sed -n '6,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+need_root() { (( EUID == 0 )) || die "this needs root: sudo level-up-maintenance $*"; }
+
+# ---------------------------------------------------------------- helpers
+
+conf_repo() {
+    [[ -r "$CONF" ]] || return 0
+    sed -n 's/^repository=//p' "$CONF" | tail -n 1
+}
+
+is_repo() { [[ -f "$1/config" && -d "$1/data" ]]; }
+
+rst() {
+    RESTIC_REPOSITORY="$REPO" RESTIC_PASSWORD_FILE="$KEY" RESTIC_CACHE_DIR="$CACHE" restic "$@"
+}
+
+# The disk a path is on (for LVM, LUKS and partitions: the whole disk), or "".
+disk_of() {
+    local p="$1" src
+    while [[ ! -e "$p" && "$p" != / ]]; do p="$(dirname "$p")"; done
+    src="$(findmnt -n -o SOURCE -T "$p" 2>/dev/null | head -n 1)"
+    src="${src%%\[*}"
+    [[ -b "$src" ]] || { printf '%s' "$src"; return 0; }
+    lsblk -s -l -n -o NAME,TYPE "$src" 2>/dev/null | awk '$2 == "disk" {print $1; exit}'
+}
+
+# "@1765200000" (systemctl --timestamp=unix) -> 1765200000, or nothing.
+unix_of() { local v; v="$(systemctl show --timestamp=unix -P "$2" "$1" 2>/dev/null || true)"; printf '%s' "${v#@}"; }
+prop() { systemctl show -P "$2" "$1" 2>/dev/null || true; }
+
+# The repository folder for a folder the user picked: the folder itself if it holds a
+# backup or is empty or new, else a "level-up-backup" folder inside it.
+pick_repo() {
+    local d="$1"
+    [[ "$d" == /* ]] || die "the folder must be a full path (starting with /): $d"
+    d="$(realpath -m -- "$d")"
+    case "$d" in
+        /|/proc|/proc/*|/sys|/sys/*|/dev|/dev/*|/etc|/etc/*|/usr|/usr/*|/boot|/boot/*)
+            die "not a good place for backups: $d" ;;
+    esac
+    if [[ -e "$d" && ! -d "$d" ]]; then die "not a folder: $d"; fi
+    if [[ ! -e "$d" ]] || is_repo "$d" || [[ -z "$(ls -A -- "$d")" ]]; then
+        printf '%s' "$d"
+    else
+        printf '%s/level-up-backup' "$d"
+    fi
+}
+
+# Make the password once (random, on this machine, root only).
+ensure_key() {
+    [[ -s "$KEY" ]] && return 0
+    mkdir -p "$(dirname "$KEY")"
+    chmod 755 "$(dirname "$KEY")"
+    head -c 32 /dev/urandom | base64 > "$KEY.new"
+    chmod 600 "$KEY.new"
+    mv -f "$KEY.new" "$KEY"
+    echo "Made a new backup password: $KEY (print it with: sudo level-up-maintenance backup key)"
+}
+
+# Use REPO: open it if it holds a backup, else create one. Never creates one in a
+# folder whose parent is missing (an unplugged drive).
+open_repo() {
+    ensure_key
+    if is_repo "$REPO"; then
+        rst cat config > /dev/null 2>&1 \
+            || die "$REPO holds a backup made with another password; pick another folder"
+        return 0
+    fi
+    if [[ -e "$REPO" && -n "$(ls -A -- "$REPO")" ]]; then
+        die "$REPO already holds other files; pick an empty folder"
+    fi
+    if [[ "$REPO" == "$DEFAULT_REPO" ]]; then
+        mkdir -p "$(dirname "$REPO")"
+        chmod 755 "$(dirname "$REPO")"
+    fi
+    [[ -d "$(dirname "$REPO")" ]] || die "folder not found: $(dirname "$REPO")"
+    [[ -d "$REPO" ]] || mkdir -m 700 "$REPO"
+    rst init > /dev/null || die "could not create a backup in $REPO"
+    echo "Created a backup in $REPO"
+}
+
+save_conf() {
+    mkdir -p "$(dirname "$CONF")"
+    chmod 755 "$(dirname "$CONF")"
+    printf '# Level-Up backups (docs/maintenance.md). Change with Level-Up Settings or\n# sudo level-up-maintenance backup folder FOLDER\nrepository=%s\n' "$REPO" > "$CONF.new"
+    chmod 644 "$CONF.new"
+    mv -f "$CONF.new" "$CONF"
+}
+
+# ---------------------------------------------------------------- status
+
+cmd_status() {
+    local repo last='null' upd_last upd_exit
+    repo="$(conf_repo)"
+    [[ -r "$STATUS" ]] && last="$(jq -c . "$STATUS" 2>/dev/null || echo null)"
+    upd_last="$(unix_of "$UPDATES_TIMER" LastTriggerUSec)"
+    upd_exit="$(unix_of "$UPDATES_SERVICE" ExecMainExitTimestamp)"
+    jq -n \
+        --arg uen "$(systemctl is-enabled "$UPDATES_TIMER" 2>/dev/null || true)" \
+        --arg ulast "$upd_last" --arg unext "$(unix_of "$UPDATES_TIMER" NextElapseUSecRealtime)" \
+        --arg uexit "$upd_exit" --arg ures "$(prop "$UPDATES_SERVICE" Result)" \
+        --arg ustate "$(prop "$UPDATES_SERVICE" ActiveState)" \
+        --arg ben "$(systemctl is-enabled "$BACKUP_TIMER" 2>/dev/null || true)" \
+        --arg bnext "$(unix_of "$BACKUP_TIMER" NextElapseUSecRealtime)" \
+        --arg bstate "$(prop "$BACKUP_SERVICE" ActiveState)" \
+        --arg folder "$repo" --arg def "$DEFAULT_REPO" \
+        --arg rdisk "$(disk_of "${repo:-$DEFAULT_REPO}")" --arg hdisk "$(disk_of /home)" \
+        --argjson last "$last" '
+        def num: if . == "" then null else tonumber end;
+        {updates: {installed: ($uen != "" and $uen != "not-found"), enabled: ($uen == "enabled"),
+                   running: ($ustate == "activating"),
+                   last: ($ulast | num), next: ($unext | num),
+                   result: (if $uexit == "" then null else $ures end)},
+         backup: {installed: ($ben != "" and $ben != "not-found"), enabled: ($ben == "enabled"),
+                  running: ($bstate == "activating"),
+                  folder: (if $folder == "" then null else $folder end), default_folder: $def,
+                  same_disk: ($rdisk != "" and $rdisk == $hdisk),
+                  next: ($bnext | num), last: $last}}'
+}
+
+# ---------------------------------------------------------------- updates
+
+cmd_updates() {
+    case "${1:-}" in
+        on)  need_root updates on; systemctl enable --now "$UPDATES_TIMER"
+             echo "Automatic updates on" ;;
+        off) need_root updates off; systemctl disable --now "$UPDATES_TIMER"
+             echo "Automatic updates off" ;;
+        *)   usage >&2; exit 2 ;;
+    esac
+}
+
+# ---------------------------------------------------------------- backup
+
+write_status() {    # <result> <message> [summary JSON]
+    local tmp="$STATUS.new"
+    mkdir -p "$(dirname "$STATUS")"
+    chmod 755 "$(dirname "$STATUS")"
+    jq -n --arg r "$1" --arg m "$2" --argjson s "${3:-null}" --arg repo "$REPO" \
+        --argjson t "$(date +%s)" --argjson start "$START" --argjson n "${4:-null}" '
+        {time: $t, seconds: ($t - $start), result: $r, message: $m, folder: $repo,
+         snapshot: ($s.snapshot_id // null | if . then .[0:8] else null end),
+         files_new: ($s.files_new // null), files_changed: ($s.files_changed // null),
+         data_added: ($s.data_added // null), total_files: ($s.total_files_processed // null),
+         total_bytes: ($s.total_bytes_processed // null), snapshots: $n}' > "$tmp"
+    chmod 644 "$tmp"
+    mv -f "$tmp" "$STATUS"
+}
+
+fail_run() { write_status failed "$1"; die "$1"; }
+last_err() { grep -v "^$" "$ERR" | tail -n 1 | cut -c1-"${1:-300}" || true; }
+
+backup_run() {
+    local rc=0 summary result msg n
+    START="$(date +%s)"
+    REPO="$(conf_repo)"
+    [[ -n "$REPO" ]] || fail_run "no backup folder set (turn backups on in Level-Up Settings)"
+    is_repo "$REPO" || fail_run "no backup found in $REPO (is the drive connected?)"
+    [[ -s "$KEY" ]] || fail_run "the backup password is missing: $KEY"
+    OUT="$(mktemp)"; ERR="$(mktemp)"
+    trap 'rm -f "$OUT" "$ERR"' EXIT
+    rst backup --json --one-file-system --exclude-caches \
+        --exclude "$REPO" \
+        --exclude "$HOMES/*/.cache" \
+        --exclude "$HOMES/*/.local/share/Trash" \
+        --exclude "$HOMES/*/.local/share/containers" \
+        --exclude "$HOMES/*/.var/app/*/cache" \
+        "${SOURCES[@]}" > "$OUT" 2> "$ERR" || rc=$?
+    summary="$(jq -c 'select(.message_type? == "summary")' "$OUT" 2>/dev/null | tail -n 1 || true)"
+    case "$rc" in
+        0) result=ok; msg="" ;;
+        3) result=warning; msg="some files could not be read: $(last_err 200)" ;;
+        *) fail_run "restic backup failed ($rc): $(last_err)" ;;
+    esac
+    [[ -n "$summary" ]] || summary=null
+    if ! rst forget --prune "${KEEP[@]}" > /dev/null 2> "$ERR"; then
+        result=warning
+        msg="${msg:+$msg; }old backups not removed: $(last_err 200)"
+    fi
+    n="$(rst snapshots --json 2>/dev/null | jq length 2>/dev/null || echo null)"
+    write_status "$result" "$msg" "$summary" "$n"
+    jq -r '"Backed up \(.total_files_processed) files: \(.files_new) new, \(.files_changed) changed, \(.data_added) bytes added (snapshot \(.snapshot_id[0:8]))"' <<< "$summary" 2>/dev/null || true
+    [[ -z "$msg" ]] || echo "Warning: $msg"
+}
+
+backup_restore() {
+    local snap=latest target="" inc=()
+    while (( $# )); do
+        case "$1" in
+            --snapshot) snap="${2:?--snapshot needs an id}"; shift 2 ;;
+            --path) inc+=(--include "${2:?--path needs a path}"); shift 2 ;;
+            --target) target="${2:?--target needs a folder}"; shift 2 ;;
+            *) die "unknown restore option: $1" ;;
+        esac
+    done
+    [[ -n "$target" ]] || die "restore needs --target FOLDER (a new folder; copy back what you need)"
+    [[ "$(realpath -m -- "$target")" != / ]] || die "restore into a new folder, not /"
+    rst restore "$snap" --target "$target" "${inc[@]}"
+}
+
+cmd_backup() {
+    local sub="${1:-}"
+    [[ -n "$sub" ]] || { usage >&2; exit 2; }
+    shift
+    need_root backup "$sub"
+    case "$sub" in
+        on)
+            if [[ -n "${1:-}" ]]; then REPO="$(pick_repo "$1")"
+            else REPO="$(conf_repo)"; REPO="${REPO:-$DEFAULT_REPO}"; fi
+            open_repo; save_conf
+            systemctl enable --now "$BACKUP_TIMER"
+            echo "Backups on: every day to $REPO" ;;
+        off)
+            systemctl disable --now "$BACKUP_TIMER"
+            echo "Backups off (the backups in $(conf_repo) stay)" ;;
+        folder)
+            REPO="$(pick_repo "${1:?backup folder needs a folder}")"
+            open_repo; save_conf
+            echo "Backup folder: $REPO" ;;
+        now)
+            REPO="$(conf_repo)"
+            [[ -n "$REPO" ]] || die "backups were never turned on (backup on)"
+            is_repo "$REPO" || die "no backup found in $REPO (is the drive connected?)"
+            systemctl start --no-block "$BACKUP_SERVICE"
+            echo "Backup started (journalctl -u $BACKUP_SERVICE)" ;;
+        run) backup_run ;;
+        snapshots) REPO="$(conf_repo)"; [[ -n "$REPO" ]] || die "no backup folder set"; rst snapshots ;;
+        restore) REPO="$(conf_repo)"; [[ -n "$REPO" ]] || die "no backup folder set"; backup_restore "$@" ;;
+        key) [[ -s "$KEY" ]] || die "no backup password yet"; cat "$KEY" ;;
+        *) usage >&2; exit 2 ;;
+    esac
+}
+
+case "${1:-}" in
+    status) cmd_status ;;
+    updates) shift; cmd_updates "$@" ;;
+    backup) shift; cmd_backup "$@" ;;
+    -h|--help) usage ;;
+    *) usage >&2; exit 2 ;;
+esac

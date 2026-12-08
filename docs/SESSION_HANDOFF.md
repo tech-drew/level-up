@@ -1,6 +1,6 @@
 # Session Handoff - Level-Up (Sway Edition)
 
-**Saved:** 2026-12-08, after M4. **Next:** M5 (dnf-automatic, restic backups), then M6.
+**Saved:** 2026-12-08, after M5. **Next:** M6 (docs, `release/v3.0.0`, pull request to `main` with the owner's OK).
 **Resume with:** "Read `docs/SESSION_HANDOFF.md` and resume."
 
 ## How to use this handoff (keep context small)
@@ -14,7 +14,7 @@
 | File | What | Grep for |
 |---|---|---|
 | `docs/handoff/git-state.md` | Branches, worktrees, backups, protection | `develop`, `main`, `worktree`, `archive` |
-| `docs/handoff/milestones.md` | What M0 to M3 built (with file paths), M4 to M6 done criteria | `M4`, `M5`, `M6`, a feature name |
+| `docs/handoff/milestones.md` | What M0 to M5 built (with file paths), M6 done criteria | `M4`, `M5`, `M6`, a feature name |
 | `docs/handoff/conventions.md` | Git, commits, CHANGELOG, installer rules, filing in the notes workspace | `install_file`, `LU_PKGS`, `CHANGELOG`, `journal` |
 | `docs/handoff/vm-testing.md` | VM snapshots, test commands, test-automation tricks | `snapshot`, `vm-e2e`, `session.sh`, `send-key`, `zsh` |
 | `docs/handoff/facts.md` | Fedora 45 facts and versions learned in the VM | a package or tool name |
@@ -34,29 +34,25 @@ In the notes workspace (the "Second Brain" folder, outside this repo), grep thes
 
 ## 1. Active git state
 
-`develop` is pushed and has all of M0 to M4 (M4 merge: see `git log --first-parent origin/develop`). `main` is untouched (656c44e). The shared checkout `github/level-up/` is still on `feature/installer`: work in your own `git worktree` of `develop`. Details: `docs/handoff/git-state.md`.
+`develop` is pushed and has all of M0 to M5 (see `git log --first-parent origin/develop`). `main` is untouched (656c44e). The shared checkout `github/level-up/` is still on `feature/installer`: work in your own `git worktree` of `develop`. Details: `docs/handoff/git-state.md`.
 
 ## 2. Completed milestones
 
-M0 VM tooling, M1 Theme Manager, M2 installer (+ optional NVIDIA module), M3 desktop polish and screen sharing, M4 Level-Up Settings (`docs/settings-app.md`). All tested in the VM. Details: `docs/handoff/milestones.md`.
+M0 VM tooling, M1 Theme Manager, M2 installer (+ optional NVIDIA module), M3 desktop polish and screen sharing, M4 Level-Up Settings (`docs/settings-app.md`), M5 automatic updates and restic backups (`docs/maintenance.md`). All tested in the VM. Details: `docs/handoff/milestones.md`.
 
 ## 3. Architectural decisions
 
-Recorded in the notes workspace's `DECISIONS.md` (D-002 to D-021); grep for the topic. The ones M5 builds on: installer file ownership (D-014), packages with weak dependencies off (D-013), mate-polkit for password prompts (D-019), the settings app (D-004, D-021). Rules for adding to the installer: `docs/handoff/conventions.md`.
+Recorded in the notes workspace's `DECISIONS.md` (D-002 to D-022); grep for the topic. Recent: the settings app (D-004, D-021), maintenance through one root helper run by pkexec, updates on and backups off by default (D-022). Rules for adding to the installer: `docs/handoff/conventions.md`.
 
-## 4. Exact next step - M5 maintenance
+## 4. Exact next step - M6 release
 
-**Scope (PLAN.md M5):** `dnf5-plugin-automatic` with an on/off toggle; restic backups of `/home` and `/etc` on a systemd timer, with a toggle in the settings app. **Done when:** the timer runs and a test restore works.
+**Scope (PLAN.md M6):** docs, `release/v3.0.0`, pull request to `main`. **Done when:** a clean VM install from the `main` one-liner works. Open the pull request only after asking the owner and getting an OK; never push or merge to `main`.
 
-1. `git worktree add -b feature/maintenance <path> origin/develop` (under `.scratch/level-up-v2/`).
-2. Design note first, `docs/maintenance.md`. Ideas from the M4 session (check them in the VM first, `dnf info` each package):
-   - Updates: installer writes `/etc/dnf/automatic.conf` (`apply_updates = yes`, no reboot); the settings app gets an "Updates" page whose switch enables or disables `dnf5-automatic.timer` over systemd's D-Bus API (polkit asks for the password through mate-polkit; no `pkexec` needed).
-   - Backups: `restic` (Go, no Python). A root `level-up-backup.service` + `.timer` (daily, `Persistent=true`) running a bash helper (`init`, `run`, `status`, `restore`); repository path in `/etc/level-up/backup.conf`; the repository password generated on the machine into a root-only file (never into the repo or chat); `forget --prune` with a keep policy. The settings page: on/off, repository folder, "Back up now", last result.
-   - The settings app's pages and command line are in `settings-app/` (`ui/*.js`, `cli.js`, `lib/*.js`); add `lib/updates.js`, `lib/backup.js` the same way, with unit tests in `tests/settings-app/unit.js` and a live check in `vm-desktop.sh` (polkit prompts: `session.sh password`, as the M3 Media Writer check does).
-3. Test from snapshot `m4-settings`; before merging, the full run from `clean-install` (e2e, desktop for both users, `run-in-vm.sh`). Snapshot `m5-maintenance`.
-4. File it in the notes workspace (`docs/handoff/conventions.md`, "Filing"), update this file and the `docs/handoff/` files that changed.
-
-Then M6 (`docs/handoff/milestones.md`): docs, `release/v3.0.0`, and the pull request to `main` only with the owner's OK.
+1. `git worktree add -b release/v3.0.0 <path> origin/develop` (under `.scratch/level-up-v2/`).
+2. Docs pass: README (the "being built" note, Known Limitations, features), INSTALL.md, `docs/branches.md`, a v3.0.0 CHANGELOG entry that sums up M1 to M5. Grep for stale text (`grep -rn -i 'hyprland\|being built\|KDE' README.md INSTALL.md docs/*.md`); old Hyprland-only docs may need a note or removal (ask the owner before deleting docs).
+3. Push `release/v3.0.0`, then from `clean-install`: `vm-e2e.sh --github release/v3.0.0` (the real one-liner from that branch: `LEVEL_UP_REF`), desktop test for both users, `run-in-vm.sh`.
+4. Ask the owner for the OK to open the pull request `release/v3.0.0` → `main` (no `gh` CLI here: give the compare link, or the owner opens it). After the owner merges, run `vm-e2e.sh --github main` from `clean-install`; that is M6's done check. Then merge `main` back into `develop` if the owner wants GitFlow's back-merge, and tag `v3.0.0` only with the owner's OK.
+5. File it in the notes workspace (`docs/handoff/conventions.md`, "Filing"); snapshot `m6-release`.
 
 ## At about 180k tokens
 

@@ -42,3 +42,13 @@ One fact per line; grep by package or tool. Full version list: the notes workspa
 - GTK 4's keyboard-shortcuts inhibitor works in Sway 1.12: the app gets Super+keys while it listens.
 - power-profiles-daemon in the VM: placeholder driver, power-saver and balanced only. Switching is allowed only from the active local session (polkit): from SSH it is refused, so tests run it with `swaymsg exec`.
 - `power-profiles-daemon` requires `/usr/bin/python3` (its `powerprofilesctl`); `blueman` is Python; Fedora Server's base install has Python 3 (firewalld, cockpit).
+
+## Maintenance (M5)
+
+- dnf5-plugin-automatic 5.4.9 (updates repo; pulls dnf5 5.4.9; `python3-libdnf5` is already in the base install, so no new Python). restic 0.19.1 (fedora repo, Go). pkexec 127 comes with `polkit`.
+- dnf5-automatic reads `/usr/share/dnf5/dnf5-plugins/automatic.conf`, then `/etc/dnf/automatic.conf`, then drop-ins in `/etc/dnf/automatic.conf.d/` (alphabetical). Its timer is `dnf5-automatic.timer` (06:00 + up to 60 min, `Persistent=true`), off by default. Fedora's default: download only, `reboot = never`.
+- `dnf5 automatic --no-downloadupdates --no-installupdates` is a check-only run (the live test uses it).
+- `systemctl show --timestamp=unix -P NextElapseUSecRealtime <timer>` prints `@<seconds>`; an empty value means never.
+- pkexec exits 126 when the password window is closed and 127 when polkit refuses. Its polkit subject is the calling process, so `auth_admin_keep` covers later calls from the same window.
+- restic `backup --json` ends with a `message_type: "summary"` line; exit 3 means a snapshot was made but some files could not be read. Restore keeps owners and modes.
+- The VM's `/home` and `/var/lib` are on the same disk (LVM root): the Maintenance page shows its same-disk warning there.
