@@ -1,0 +1,17 @@
+/* Test-only Waybar style. The import below is the wiring line; layout follows. */
+@import "../level-up/theme/waybar.css";
+
+* {
+    font-size: 15px;
+    font-weight: bold;
+    border: none;
+    border-radius: 0;
+}
+
+#workspaces button {
+    padding: 0 10px;
+}
+
+#clock {
+    padding: 0 12px;
+}

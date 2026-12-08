@@ -1,0 +1,9 @@
+// Test-only Waybar config for the Theme Manager live test.
+{
+    "layer": "top",
+    "position": "top",
+    "height": 32,
+    "modules-left": ["sway/workspaces"],
+    "modules-center": ["sway/window"],
+    "modules-right": ["clock"]
+}
