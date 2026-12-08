@@ -7,7 +7,7 @@
 #   --only    run just these modules, in the usual order
 #   --list    print the modules in order and stop
 #
-# Settings: LEVEL_UP_YES=1 (do not ask to continue), LEVEL_UP_NVIDIA=yes|no
+# Settings: LEVEL_UP_YES=1 (do not ask to continue)
 set -Eeuo pipefail
 
 LEVEL_UP_ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"

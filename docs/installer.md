@@ -28,7 +28,7 @@ install.sh (in the clone)
   runs the modules in order; each one is safe to re-run
         |
         v
-packages -> fonts -> login -> desktop -> theme -> apps -> nvidia (optional)
+packages -> fonts -> login -> desktop -> theme -> apps -> nvidia (optional, not built yet)
 ```
 
 ### `setup.sh`
@@ -61,7 +61,7 @@ The whole script is inside one function that is called on the last line, so a do
 | `desktop` | The base configs (table below), Zsh as your login shell, LazyVim, and `level-up-fastfetch` in `~/.local/bin`. |
 | `theme` | Links `~/.local/bin/level-up-theme`, wires btop, unpacks the Level-Up icon theme, and applies the theme (the current one on a re-run, `level-up` the first time). |
 | `apps` | Firefox, Thunar, Mousepad, GNOME Calculator, GNOME Calendar, Fedora Media Writer, VLC, GIMP, OBS Studio, LibreOffice (Writer, Calc, Impress). |
-| `nvidia` | Optional. Only runs when an NVIDIA GPU is found and you say yes. See "NVIDIA" below. |
+| `nvidia` | Not built yet. Planned: optional, only runs when an NVIDIA GPU is found and you say yes. See "NVIDIA" below. |
 
 ### Base configs
 
@@ -128,7 +128,7 @@ Each run writes `~/.local/state/level-up/install-<date-time>.log` (the last 10 a
 | `LEVEL_UP_REF` | `main` | Branch, tag or commit to install, for testing: `LEVEL_UP_REF=develop` |
 | `LEVEL_UP_REPO` | `https://github.com/tech-drew/level-up.git` | Where to clone from. Tests point it at a git bundle. |
 | `LEVEL_UP_YES` | unset | `1` answers the "continue?" question with yes (needed when there is no terminal) |
-| `LEVEL_UP_NVIDIA` | ask | `yes` or `no` answers the NVIDIA question |
+| `LEVEL_UP_NVIDIA` | ask | Planned with the `nvidia` module: `yes` or `no` answers the NVIDIA question |
 
 Example, installing the `develop` branch:
 
@@ -140,7 +140,7 @@ curl -fsSL https://raw.githubusercontent.com/tech-drew/level-up/develop/setup.sh
 
 Default: the open `nouveau` driver (in Fedora), which needs nothing extra.
 
-Optional: when an NVIDIA GPU is found, the installer asks whether to install NVIDIA's own driver from RPM Fusion. (Update path still to be settled by the owner; this section is finished in the `nvidia` module.)
+Planned, not built yet: when an NVIDIA GPU is found, the installer asks whether to install NVIDIA's own driver from RPM Fusion. The `nvidia` module waits on one choice: how the driver keeps getting updates (keep only the narrow RPM Fusion NVIDIA repo enabled, or enable it just for each Level-Up update run).
 
 ## Testing
 
