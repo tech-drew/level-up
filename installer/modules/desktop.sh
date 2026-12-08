@@ -1,0 +1,77 @@
+# shellcheck shell=bash
+# Module "desktop": the base configs (layout only; colors and fonts come from the
+# theme), Zsh as the login shell, LazyVim, and level-up-fastfetch.
+
+LU_LAZYVIM_REPO="https://github.com/LazyVim/starter"
+
+mod_desktop() {
+    local c="$LEVEL_UP_ROOT/configs"
+    install_file "$c/sway/config" "$LU_CONFIG/sway/config"
+    install_file "$c/sway/keybindings.conf" "$LU_CONFIG/sway/keybindings.conf"
+    ensure_dir "$LU_CONFIG/sway/config.d"
+    # An old Waybar "config" file would be read instead of config.jsonc.
+    if [[ -e "$LU_CONFIG/waybar/config" ]]; then
+        backup_path "$LU_CONFIG/waybar/config"
+        changed "moved your old $(pretty "$LU_CONFIG/waybar/config") to $(pretty "$LU_BACKUP")"
+    fi
+    install_file "$c/waybar/config.jsonc" "$LU_CONFIG/waybar/config.jsonc"
+    install_file "$c/waybar/style.css" "$LU_CONFIG/waybar/style.css"
+    install_file "$c/fuzzel/fuzzel.ini" "$LU_CONFIG/fuzzel/fuzzel.ini"
+    install_file "$c/mako/config" "$LU_CONFIG/mako/config"
+    install_file "$c/alacritty/alacritty.toml" "$LU_CONFIG/alacritty/alacritty.toml"
+    install_file "$c/gtk-4.0/gtk.css" "$LU_CONFIG/gtk-4.0/gtk.css"
+    install_file "$c/fastfetch/config.jsonc" "$LU_CONFIG/fastfetch/config.jsonc"
+    install_file "$c/tmux/tmux.conf" "$LU_CONFIG/tmux/tmux.conf"
+    install_file "$c/zsh/zshrc" "$HOME/.zshrc"
+    ensure_link "$LEVEL_UP_ROOT/bin/level-up-fastfetch" "$LU_BIN/level-up-fastfetch"
+    login_shell_zsh
+    lazyvim
+    user_dirs
+}
+
+login_shell_zsh() {
+    local me shell
+    me="$(id -un)"
+    shell="$(getent passwd "$me" | cut -d: -f7)"
+    if [[ "$shell" == /usr/bin/zsh || "$shell" == /bin/zsh ]]; then
+        ok "login shell is Zsh"
+        return 0
+    fi
+    run sudo usermod --shell /usr/bin/zsh "$me"
+    changed "your login shell is now Zsh (was ${shell:-unknown}; from your next login)"
+}
+
+# LazyVim starter in ~/.config/nvim. Its plugins download the first time nvim opens.
+lazyvim() {
+    local dir="$LU_CONFIG/nvim" tmp d
+    if [[ "$(manifest_get "$dir/")" == lazyvim-starter && -f "$dir/init.lua" ]]; then
+        ok "LazyVim"
+        return 0
+    fi
+    if [[ -e "$dir" || -L "$dir" ]]; then
+        backup_path "$dir"
+        for d in "$LU_DATA/nvim" "${XDG_STATE_HOME:-$HOME/.local/state}/nvim" "${XDG_CACHE_HOME:-$HOME/.cache}/nvim"; do
+            if [[ -e "$d" ]]; then backup_path "$d"; fi
+        done
+        note "your Neovim setup was moved to $(pretty "$LU_BACKUP") to make room for LazyVim"
+    fi
+    tmp="$(mktemp -d)"
+    run git clone --quiet --depth 1 "$LU_LAZYVIM_REPO" "$tmp/nvim"
+    log "    LazyVim starter commit: $(git -C "$tmp/nvim" rev-parse HEAD)"
+    rm -rf "$tmp/nvim/.git"
+    mkdir -p "$LU_CONFIG"
+    mv "$tmp/nvim" "$dir"
+    rm -rf "$tmp"
+    manifest_set "$dir/" lazyvim-starter
+    changed "added LazyVim in $(pretty "$dir") (plugins download the first time you open nvim)"
+}
+
+# Documents, Downloads, Pictures, ... (xdg-user-dirs)
+user_dirs() {
+    if [[ -f "$LU_CONFIG/user-dirs.dirs" ]]; then
+        ok "your folders (user-dirs.dirs)"
+        return 0
+    fi
+    run xdg-user-dirs-update
+    changed "added your folders (Documents, Downloads, Pictures, ...)"
+}

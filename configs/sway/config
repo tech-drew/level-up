@@ -1,0 +1,60 @@
+# Level-Up Sway config. Installed by Level-Up.
+# Colors, fonts and the wallpaper come from the theme (the first line below).
+# Change the theme with: level-up-theme apply <name>   (level-up-theme list shows them)
+# Your own additions: put them in a file in ~/.config/sway/config.d/ (read last),
+# so Level-Up updates never touch them.
+include ../level-up/theme/sway.conf
+
+### Programs
+set $mod Mod4
+set $term alacritty
+set $menu fuzzel
+set $files thunar
+set $browser firefox
+set $editor mousepad
+set $lock swaylock -f -C ~/.config/level-up/theme/swaylock.conf
+
+### Look (layout only)
+default_border pixel 2
+default_floating_border pixel 2
+gaps inner 6
+gaps outer 2
+focus_follows_mouse yes
+floating_modifier $mod normal
+
+### Input
+input type:keyboard {
+    xkb_layout us
+    xkb_numlock enabled
+}
+
+input type:touchpad {
+    tap enabled
+    natural_scroll disabled
+    click_method clickfinger
+    dwt enabled
+}
+
+### Displays
+# The wallpaper comes from the theme. Place or scale a display like this
+# (swaymsg -t get_outputs lists the names):
+#   output eDP-1 resolution 1920x1200@60Hz position 0,0 scale 1
+
+### Windows that float
+for_window [window_role="dialog"] floating enable
+for_window [window_type="dialog"] floating enable
+for_window [app_id="org.gnome.Calculator"] floating enable
+for_window [app_id="pavucontrol"] floating enable
+
+### Startup
+# Share the session's environment with systemd and D-Bus (notifications, portals).
+exec dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP XDG_SESSION_TYPE
+exec waybar
+exec mako
+
+### Keys
+include keybindings.conf
+
+### Fedora's additions, then yours
+include /etc/sway/config.d/*
+include config.d/*
