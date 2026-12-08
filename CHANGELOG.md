@@ -24,7 +24,8 @@ Level-Up 3.0.0 replaces the Hyprland edition for Fedora KDE Plasma with a Sway d
 - The Hyprland edition's configs (since M1; kept in `archive/hyprland`).
 
 ### Verified (VM):
-- VERIFIED
+- `release/v3.0.0` (2e9b0b0) from `clean-install` with the real one-liner from GitHub (`vm-e2e.sh --github release/v3.0.0`): 20/20 for two users; `vm-desktop.sh` 32/32 for each user; `run-in-vm.sh` 93 passed, 1 skipped (NVIDIA names), ShellCheck clean.
+- Not yet: the same one-liner from `main` (after the pull request is merged).
 
 ## 2026-12-08 12:09 - Maintenance: automatic updates and backups (milestone M5)
 
