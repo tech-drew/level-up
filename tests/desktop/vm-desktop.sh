@@ -415,6 +415,20 @@ mouse_drag() {
     in_session 'swaymsg -q input type:pointer accel_profile adaptive'
     sleep 1
 }
+# Turn the VM mouse's wheel <clicks> times down (negative: up) at x y; GTK scrolls
+# about 74 pixels a click. Sway's "seat cursor press button5" scrolls only a little.
+mouse_wheel() {
+    local ps2 tablet i dz=-1 n="$3"
+    (( n < 0 )) && { dz=1; n=$(( -n )); }
+    ps2="$(hmp 'info mice' | sed -n 's/^[ *]*Mouse #\([0-9]*\): .*PS\/2.*/\1/p')"
+    tablet="$(hmp 'info mice' | sed -n 's/^[ *]*Mouse #\([0-9]*\): .*Tablet.*/\1/p')"
+    in_session "swaymsg -q seat seat0 cursor set $1 $2"
+    sleep 0.3
+    hmp "mouse_set $ps2" >/dev/null
+    for (( i = 0; i < n; i++ )); do hmp "mouse_move 0 0 $dz" >/dev/null; sleep 0.05; done
+    hmp "mouse_set $tablet" >/dev/null
+    sleep 1
+}
 settings_open() {
     in_session "rm -f /tmp/lu-settings-$U.json; swaymsg -q exec 'env LEVEL_UP_SETTINGS_DEBUG=/tmp/lu-settings-$U.json level-up-settings --page $1'"
 }
@@ -686,7 +700,9 @@ if want appearance; then
         else
             fail "appearance: clicking the Gruvbox card did not change the theme ($(in_session 'level-up-theme current'))"
         fi
-        # Wallpaper from the window's file picker: type the path, Enter.
+        # Wallpaper from the window's file picker: scroll down to it, type the path, Enter.
+        read -r wx wy <<< "$(wait_at theme:level-up)"
+        mouse_wheel "$wx" "$wy" 15
         click_at wallpaper:choose
         if wait_in 10 'swaymsg -t get_tree -r | jq -e "[.. | objects | select(.app_id? == \"xdg-desktop-portal-gtk\")] | length > 0" >/dev/null'; then
             sleep 1
@@ -724,7 +740,8 @@ if want appearance; then
     else
         fail "appearance: Thunar actions $n (want 2), notification '$note', swaylock: $(in_session 'grep "^image\|^color" ~/.config/level-up/theme/swaylock.conf')"
     fi
-    in_session 'loginctl lock-session "$(loginctl show-user "$(id -un)" -p Display --value)" || swaymsg -q exec "swaylock -f -C ~/.config/level-up/theme/swaylock.conf"'
+    # swayidle is stopped here, so start the lock screen the way the menu's Lock does.
+    in_session 'swaymsg -q exec "swaylock -f -C ~/.config/level-up/theme/swaylock.conf"'
     if wait_in 10 'pgrep -x swaylock'; then
         sleep 2
         sess vmshot "$OUT/appearance-lock.png" 0
