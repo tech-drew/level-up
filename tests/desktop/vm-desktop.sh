@@ -13,7 +13,8 @@
 #   screenshot  "level-up-screenshot screen" saves a PNG and copies it
 #   firefox     a web page asks to share a screen; the picker's first choice is the left
 #               screen (Firefox is on the right one); the page sees that screen's size
-#               and color
+#               and color. Firefox's own "Allow this site to see your screen?" question
+#               is turned off in the test profile (people see it before the picker)
 #   obs         OBS's "Screen Capture (PipeWire)" of the left screen: size and picture
 #   polkit      Fedora Media Writer writes an image to a virtual USB stick after a
 #               polkit password prompt
@@ -67,6 +68,18 @@ wait_in() {
 # The title of the first window with app_id <id>.
 title_of() {
     in_session "swaymsg -t get_tree -r | jq -r '[.. | objects | select(.app_id? == \"$1\") | .name][0] // empty'"
+}
+
+# click_app <app_id> <dx> <dy>: a left click at that place inside the app's window
+# ($dx and $dy may be "c" for its middle).
+click_app() {
+    in_session 'r=$(swaymsg -t get_tree -r | jq -r "[.. | objects | select(.app_id? == \"'"$1"'\") | .rect][0] | \"\\(.x) \\(.y) \\(.width) \\(.height)\"")
+        read -r x y w h <<< "$r"
+        dx='"$2"'; dy='"$3"'
+        [ "$dx" = c ] && dx=$(( w / 2 )); [ "$dy" = c ] && dy=$(( h / 2 ))
+        swaymsg -q seat seat0 cursor set $(( x + dx )) $(( y + dy )); sleep 0.3
+        swaymsg -q seat seat0 cursor press button1; sleep 0.1; swaymsg -q seat seat0 cursor release button1'
+    sleep 1.5
 }
 
 # Fraction (0..1) of pure green pixels in a screenshot.
@@ -158,7 +171,7 @@ fi
 # ---------------------------------------------------------------- lock
 
 if want lock; then
-    in_session 'loginctl lock-session "$(loginctl list-sessions --no-legend | awk -v u="$(id -un)" "\$3 == u && \$4 == \"seat0\" {print \$1}")"'
+    in_session 'loginctl lock-session "$(loginctl show-user "$(id -un)" -p Display --value)"'
     if wait_in 10 'pgrep -x swaylock'; then
         sleep 2
         sess vmshot "$OUT/lock-screen.png" 0
@@ -180,7 +193,8 @@ in_session 'pkill -x swayidle || true'
 # ---------------------------------------------------------------- screenshot
 
 if want screenshot; then
-    out="$(in_session 'rm -rf ~/Pictures/Screenshots; level-up-screenshot screen; sleep 1
+    # Through Sway, as the Print key does (wl-copy stays behind to serve the clipboard).
+    out="$(in_session 'rm -rf ~/Pictures/Screenshots; swaymsg -q exec "level-up-screenshot screen"; sleep 3
         ls ~/Pictures/Screenshots/*.png | wc -l; wl-paste --list-types | grep -x image/png')" || true
     [[ "$out" == $'1\nimage/png' ]] && pass "screenshot: saved in ~/Pictures/Screenshots and copied as a PNG" \
         || fail "screenshot: $out"
@@ -195,13 +209,14 @@ if want firefox; then
         printf "%s\n" "user_pref(\"browser.shell.checkDefaultBrowser\", false);" \
             "user_pref(\"browser.aboutwelcome.enabled\", false);" \
             "user_pref(\"datareporting.policy.dataSubmissionPolicyBypassNotification\", true);" \
-            "user_pref(\"browser.startup.homepage_override.mstone\", \"ignore\");" > "$p/user.js"
+            "user_pref(\"browser.startup.homepage_override.mstone\", \"ignore\");" \
+            "user_pref(\"browser.sessionstore.resume_from_crash\", false);" \
+            "user_pref(\"media.navigator.permission.disabled\", true);" > "$p/user.js"
         swaymsg -q workspace 3
         swaymsg -q exec "firefox --new-instance --profile $p file://$HOME/lu-share-test.html"'
     if wait_in 40 'swaymsg -t get_tree | grep -q "LU-SHARE waiting"'; then
         sleep 2
-        in_session 'swaymsg -q "[app_id=org.mozilla.firefox] focus"'
-        sess keys KEY_ENTER
+        click_app org.mozilla.firefox c c
         if wait_in 15 'pgrep -x fuzzel'; then
             sleep 1
             shot firefox-picker.png
@@ -264,14 +279,8 @@ fi
 
 # ---------------------------------------------------------------- polkit (Media Writer)
 
-# click <dx> <dy>: a left click at that place inside Media Writer's window.
-click_mw() {
-    in_session 'r=$(swaymsg -t get_tree -r | jq -r "[.. | objects | select(.app_id? == \"org.fedoraproject.MediaWriter\") | .rect][0] | \"\(.x) \(.y)\"")
-        read -r x y <<< "$r"
-        swaymsg -q seat seat0 cursor set $(( x + '"$1"' )) $(( y + '"$2"' )); sleep 0.3
-        swaymsg -q seat seat0 cursor press button1; sleep 0.1; swaymsg -q seat seat0 cursor release button1'
-    sleep 1.5
-}
+# click_mw <dx> <dy>: a left click at that place inside Media Writer's window.
+click_mw() { click_app org.fedoraproject.MediaWriter "$1" "$2"; }
 
 if want polkit; then
     qemu-img create -q -f raw "$WORK/usb.img" 64M
@@ -279,7 +288,7 @@ if want polkit; then
 <disk type='file' device='disk'>
   <driver name='qemu' type='raw'/>
   <source file='$WORK/usb.img'/>
-  <target dev='sdb' bus='usb' removable='on'/>
+  <target dev='sdz' bus='usb' removable='on'/>
 </disk>
 EOF
     virsh_ attach-device "$VM_NAME" "$WORK/usb.xml" --live >/dev/null

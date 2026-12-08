@@ -1,6 +1,6 @@
 <!doctype html>
-<!-- Level-Up screen-share test page (tests/desktop/vm-desktop.sh). Press Enter to
-     share a screen, the same way a web call (Zoom's web client) asks for one. The
+<!-- Level-Up screen-share test page (tests/desktop/vm-desktop.sh). Click anywhere (or
+     press Enter) to share a screen, the same way a web call (Zoom's web client) asks for one. The
      page then puts what it sees in its title, which the test reads from Sway:
      "LU-SHARE <width>x<height> <r>,<g>,<b>" (the color in the middle of the picture). -->
 <html>
@@ -15,7 +15,7 @@
 </head>
 <body>
 <button id="share" autofocus>Share a screen</button>
-<span id="status">Press Enter to share a screen.</span>
+<span id="status">Click anywhere to share a screen.</span>
 <video id="video" autoplay muted></video>
 <script>
 const video = document.getElementById("video");
@@ -32,7 +32,10 @@ function report() {
   document.title = text;
   status.textContent = text;
 }
-document.getElementById("share").addEventListener("click", async () => {
+let asked = false;
+document.addEventListener("click", async () => {
+  if (asked) return;
+  asked = true;
   try {
     const stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
     video.srcObject = stream;
