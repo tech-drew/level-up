@@ -354,17 +354,20 @@ t_package_names() {
 # ---------------------------------------------------------------- portability, lint
 
 t_portable() {
-    local paths=() n names found=0
+    local paths=() n names slug found=0
     for n in "${SHIPPED[@]}"; do paths+=("$ROOT/$n"); done
     paths+=("$HERE/run.sh" "$HERE/README.md")
     if grep -rnI -F -- "/ho""me/" "${paths[@]}" > "$WORK/scan" 2>/dev/null; then
         fail "hard-coded home paths:"$'\n'"$(cat "$WORK/scan")"
         found=1
     fi
+    # The repository's own address (<owner>/level-up, read from setup.sh) is not a user name.
+    slug="$(sed -n 's|.*https://github\.com/\([A-Za-z0-9-]*/level-up\)\.git.*|\1|p' "$ROOT/setup.sh" | head -n1)"
     read -r -a names <<<"$(id -un) ${LEVEL_UP_FORBIDDEN_NAMES:-}"
     for n in "${names[@]}"; do
         [[ -n "$n" ]] || continue
-        if grep -rnIw -F -- "$n" "${paths[@]}" > "$WORK/scan" 2>/dev/null; then
+        if grep -rnIw -F -- "$n" "${paths[@]}" 2>/dev/null \
+            | sed "s|${slug:-//}||g" | grep -w -F -- "$n" > "$WORK/scan"; then
             fail "user name '$n' found:"$'\n'"$(cat "$WORK/scan")"
             found=1
         fi

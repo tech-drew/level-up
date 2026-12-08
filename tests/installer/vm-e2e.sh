@@ -11,12 +11,13 @@
 #   6. reboots to the login screen, logs each user in by typing at tuigreet, and
 #      checks the themed Sway session (screenshots of the login screen and desktops)
 #
-# Usage: tests/installer/vm-e2e.sh [--github <ref>] [--out <dir>]
+# Usage: tests/installer/vm-e2e.sh [--github <ref>] [--out <dir>] [--login-only]
 #   default        install this checkout's current branch (committed work) through a
 #                  git bundle copied into the VM: LEVEL_UP_REPO=<bundle>
 #   --github <ref> run the real one-liner from GitHub: setup.sh from <ref>, LEVEL_UP_REF=<ref>
 #   --out <dir>    where to put screenshots and logs
 #                  (default: ${XDG_STATE_HOME:-$HOME/.local/state}/level-up-test-vm/installer)
+#   --login-only   skip the install (steps 1-5): test the login on the VM as it is
 #
 # Settings: SECOND_USER (default: qa-second). The test users get random passwords for
 # the login test; they are never printed or saved.
@@ -29,6 +30,7 @@ VM_NAME="${VM_NAME:-level-up-test}"
 URI="qemu:///session"
 OUT="${XDG_STATE_HOME:-$HOME/.local/state}/level-up-test-vm/installer"
 GITHUB_REF=""
+LOGIN_ONLY=0
 SECOND_USER="${SECOND_USER:-qa-second}"
 FIRST_USER=""
 PASS=0
@@ -38,7 +40,8 @@ while (( $# )); do
     case "$1" in
         --github) GITHUB_REF="${2:?}"; shift 2 ;;
         --out)    OUT="${2:?}"; shift 2 ;;
-        *)        sed -n '2,22p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 1 ;;
+        --login-only) LOGIN_ONLY=1; shift ;;
+        *)        sed -n '2,23p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 1 ;;
     esac
 done
 
@@ -54,6 +57,7 @@ trap 'rm -rf "$WORK"' EXIT
 
 # ---------------------------------------------------------------- set up
 
+install_part() {
 echo "== Reverting the VM to clean-install"
 "$VM" stop
 "$VM" revert clean-install
@@ -142,12 +146,26 @@ if [[ -z "$GITHUB_REF" ]]; then
 fi
 check_user "$SECOND_USER"
 
-leak="$(first "sudo grep -rIlw -e '$FIRST_USER' /home/$SECOND_USER --exclude-dir=.cache 2>/dev/null; \
-    sudo grep -rIlw -e '$SECOND_USER' /home/$FIRST_USER --exclude-dir=.cache --exclude-dir=.ssh 2>/dev/null" || true)"
+# Each user's files, without the Level-Up clone itself (its test tools name the
+# test users; run.sh scans the shipped files), caches and SSH keys.
+scan_home() {
+    first "sudo find /home/$1 -path /home/$1/.local/share/level-up -prune -o -path /home/$1/.cache -prune \
+        -o -path /home/$1/.ssh -prune -o -type f -print0 | sudo xargs -0 grep -IlwF -e '$2' 2>/dev/null" || true
+}
+leak="$(scan_home "$SECOND_USER" "$FIRST_USER"; scan_home "$FIRST_USER" "$SECOND_USER")"
 if [[ -z "$leak" ]]; then
     pass "neither user's files contain the other user's name"
 else
     fail "user names leaked across homes:"$'\n'"$leak"
+fi
+
+}
+
+if (( LOGIN_ONLY )); then
+    "$VM" start
+    FIRST_USER="$("$VM" ssh 'id -un')"
+else
+    install_part
 fi
 
 # ---------------------------------------------------------------- login screen and Sway
@@ -199,13 +217,16 @@ login_as() {
     local u="$1" pw="$2" uid rt shot accent px
     uid="$(as_user "$u" 'id -u')"
     rt="/run/user/$uid"
-    first 'sudo rm -f /var/cache/tuigreet/lastuser'
     wait_for "tuigreet" 'pgrep -x tuigreet'
-    sleep 2
+    sleep 3
+    # tuigreet remembers the last user; Esc (its "Reset" key) goes back to the user name.
+    virsh_ send-key "$VM_NAME" --codeset linux KEY_ESC >/dev/null
+    sleep 1
     screenshot_vm "$OUT/login-screen-$u.png"
     type_text "$u"; press_enter; sleep 1
     type_text "$pw"; press_enter
-    if ! wait_for "Sway for $u" "pgrep -u $uid -x waybar && ls $rt/wayland-? && ls $rt/sway-ipc.*"; then
+    # sudo: the first user runs this check and cannot read another user's runtime folder.
+    if ! wait_for "Sway for $u" "pgrep -u $uid -x waybar && sudo sh -c 'ls $rt/wayland-? $rt/sway-ipc.*'"; then
         first "sudo cat /home/$u/.local/state/level-up/sway.log" > "$OUT/sway-$u.log" 2>&1 || true
         return 1
     fi
@@ -216,11 +237,14 @@ login_as() {
         grim -o "$(swaymsg -t get_outputs -r | jq -r ".[0].name")" ~/desktop.png
         swaymsg -q exec alacritty; sleep 4
         grim -o "$(swaymsg -t get_outputs -r | jq -r ".[0].name")" ~/terminal.png
+        swaymsg -q exec gnome-calculator; sleep 6
+        grim -o "$(swaymsg -t get_outputs -r | jq -r ".[0].name")" ~/gtk4.png
         swaymsg -t get_tree -r > ~/tree.json
         ps -o comm= --ppid "$(pgrep -n -u "$(id -u)" -x alacritty)" > ~/alacritty-child.txt
         ps -eZ -u "$(id -u)" | grep -w sway > ~/sway-label.txt'
     as_user "$u" 'cat ~/desktop.png' > "$OUT/desktop-$u.png"
     as_user "$u" 'cat ~/terminal.png' > "$OUT/terminal-$u.png"
+    as_user "$u" 'cat ~/gtk4.png' > "$OUT/gtk4-calculator-$u.png"
     as_user "$u" 'cat ~/sway-label.txt' > "$OUT/sway-selinux-$u.txt"
 
     accent="$(as_user "$u" 'grep "^accent=" ~/.config/level-up/theme/palette.conf' | cut -d'#' -f2)"
@@ -230,6 +254,11 @@ login_as() {
         pass "$u's Waybar has the theme's accent color (#$px, theme #$accent)"
     else
         fail "$u's Waybar color #$px is not the theme's accent #$accent"
+    fi
+    if as_user "$u" 'grep -q "\"app_id\": \"org.gnome.Calculator\"" ~/tree.json'; then
+        pass "$u: a GTK 4 app (GNOME Calculator) opens (screenshot: gtk4-calculator-$u.png)"
+    else
+        fail "$u: GNOME Calculator did not open"
     fi
     if as_user "$u" 'grep -q "\"app_id\": \"Alacritty\"" ~/tree.json && grep -qx zsh ~/alacritty-child.txt'; then
         pass "$u: Alacritty opens and runs Zsh after Fastfetch"
@@ -247,8 +276,9 @@ login_as() {
 }
 
 echo "== Login screen"
-pw1="$(tr -dc 'a-z0-9' < /dev/urandom | head -c 24)"
-pw2="$(tr -dc 'a-z0-9' < /dev/urandom | head -c 24)"
+random_pw() { local s; s="$(LC_ALL=C tr -dc 'a-z0-9' < <(head -c 4096 /dev/urandom))"; printf '%s' "${s:0:24}"; }
+pw1="$(random_pw)"
+pw2="$(random_pw)"
 printf '%s:%s\n%s:%s\n' "$FIRST_USER" "$pw1" "$SECOND_USER" "$pw2" | first 'sudo chpasswd'
 first 'sudo systemctl reboot' || true
 sleep 10
