@@ -29,3 +29,16 @@ One fact per line; grep by package or tool. Full version list: the notes workspa
 
 - The VM snapshots are behind Fedora's updates (install kernel 7.2.11; updates 7.3.8). A partial update can break dracut (libzstd 1.6.0 without the `zstd` tool). If a feature pulls in a kernel or core libraries, update the whole system first and check `sudo grubby --default-kernel`.
 - RPM Fusion's NVIDIA repo is defined in Fedora's `fedora-workstation-repositories` (off by default).
+
+## Settings app (M4)
+
+- gjs 1.90.2, gtk4 4.24.2, libadwaita 1.10.0, kanshi 1.9.0, wl-mirror 0.18.5, power-profiles-daemon 0.30 (Fedora preset enables it).
+- `swaymsg reload` resets screen changes made live (swaymsg or kanshi); `kanshictl reload` puts kanshi's back. The Sway config runs `exec_always kanshictl reload || kanshi`.
+- kanshi counts rotation the other way: kanshi `transform 90` shows as Sway `270`.
+- kanshi `include` expands `~`; a missing include file stops kanshi; a comment-only file is fine ("no profile matched").
+- A second `bindsym` for the same key, and `unbindsym` of a key that isn't bound, are Sway config errors (swaynag bar).
+- The VM's two screens have the same make and model and serial "Unknown": match them by connector name.
+- Without a viewer, the VM's Virtual-2 prefers 5120x2160 at scale 2; a Sway reload brings that back unless a kanshi profile sets the mode.
+- GTK 4's keyboard-shortcuts inhibitor works in Sway 1.12: the app gets Super+keys while it listens.
+- power-profiles-daemon in the VM: placeholder driver, power-saver and balanced only. Switching is allowed only from the active local session (polkit): from SSH it is refused, so tests run it with `swaymsg exec`.
+- `power-profiles-daemon` requires `/usr/bin/python3` (its `powerprofilesctl`); `blueman` is Python; Fedora Server's base install has Python 3 (firewalld, cockpit).

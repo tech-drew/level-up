@@ -6,6 +6,29 @@
 - Initial development began around July 2025. Early changes from the first couple of months were not consistently documented, as the project was not yet being actively tracked.
 - I'm new to GitHub, Linux, scripting and programming, so this changelog format may evolve as I learn.
 
+## 2026-12-08 11:23 - Level-Up Settings: displays, keys, power (milestone M4)
+
+A settings app for the Sway desktop, in GJS with GTK 4 and libadwaita (D-004), so it follows the theme. Super+I opens it, or "Level-Up Settings" in the app launcher. Design: `docs/settings-app.md`.
+
+### Added:
+- **Displays**: drag the screens to arrange them (they snap edge to edge, like Windows); resolution, scale, rotation, on/off; Extend or Duplicate (`wl-mirror`, full screen on the other screen); the workspaces each screen holds. Apply asks "Keep these display settings?" and goes back after 15 seconds without an answer.
+- Each layout is saved as a kanshi profile for that set of screens, so it comes back at login, when a screen is plugged in, and after a Sway reload (which resets live screen changes).
+- **Keyboard shortcuts**: every Level-Up key with a plain name; click one and press the new keys (Sway lets the app have the keys while it listens); a taken key can be swapped; Reset puts Level-Up's key back.
+- **Power**: Power saver / Balanced / Performance through power-profiles-daemon's D-Bus API, and the lock and screen-off times.
+- `level-up-settings` command line (displays, workspace, keys, idle, power) using the same code; `level-up-mirror` (start, stop, status of the Duplicate mirror).
+- Packages: `gjs`, `gtk4`, `libadwaita`, `kanshi`, `wl-mirror`, `power-profiles-daemon` (D-021: it requires `/usr/bin/python3` for its `powerprofilesctl` script, which Fedora Server already has; Level-Up uses only the D-Bus API).
+- Tests: GJS unit tests (`tests/settings-app/unit.js`, run by `tests/installer/run.sh`) and a `settings` check in `tests/desktop/vm-desktop.sh` (a real mouse drag in the window, Apply and Keep, the 15-second way back, rotate, Duplicate and Extend, workspace per screen, a new key pressed in the window, idle times, power mode).
+
+### Updated:
+- Sway config: starts kanshi (`exec_always kanshictl reload || kanshi`), reads `~/.config/level-up/settings/sway-*.conf` after `keybindings.conf`, runs swayidle on the app's file, floats the app's window; Super+I opens the app.
+- swayidle's config moved to `~/.config/level-up/settings/swayidle.conf` (written once by the installer, then by the app); `~/.config/swayidle/config` is no longer installed.
+- Installer: `seed_file` (a first copy only); `~/.config/kanshi/config`; the app's launcher entry; after `keybindings.conf` changes, `level-up-settings keys refresh` drops changed keys whose Level-Up key is gone.
+- Docs: `desktop.md` (power, lock and idle), `keybindings.md` (Super+I, changing a key), `installer.md`, README.
+
+### Verified (VM, two screens):
+- From `clean-install`: `vm-e2e.sh` 20/20 (both users); `vm-desktop.sh` 24/24 for `lvtest`, and for `qa-second` 21 + the 11 `settings` checks after a test fix (per-user temporary files); `run-in-vm.sh` 88 passed, 1 skipped (NVIDIA names), ShellCheck clean.
+- Power modes: switching works with the placeholder driver only; the effect on real hardware is unverified.
+
 ## 2026-12-08 09:00 - Desktop: bar, menus, alerts, lock and screen sharing (milestone M3)
 
 The Sway desktop gets the everyday pieces: a full Waybar, Fuzzel menus, low-battery alerts, password prompts, lock and idle, Thunar actions, screenshots, and screen sharing of one chosen screen for Zoom, web calls and OBS. Design and reference: `docs/desktop.md`; how to share: `docs/screen-sharing.md`.
