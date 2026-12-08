@@ -14,7 +14,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 CLI="$ROOT/theme-manager/bin/level-up-theme"
 GOLDEN="$HERE/golden"
-THEMES=(level-up midnight daylight)
+THEMES=(level-up midnight daylight nord gruvbox everforest catppuccin-mocha rose-pine solarized-light)
 UPDATE=0
 [[ "${1:-}" == --update-golden ]] && UPDATE=1
 
@@ -148,7 +148,7 @@ t_current_and_list() {
     if grep -q '^\* daylight .*Daylight (light)' <<<"$list" \
         && grep -q '^  level-up .*Level-Up (dark)' <<<"$list" \
         && grep -q '^  midnight .*Midnight (dark)' <<<"$list"; then
-        pass "list shows all three themes and marks the current one"
+        pass "list shows the shipped themes and marks the current one"
     else
         fail "list output is wrong:"$'\n'"$list"
     fi
@@ -209,6 +209,82 @@ t_user_theme_wins() {
         pass "your own theme wins over a shipped one with the same name"
     else
         fail "a user theme did not override the shipped one"
+    fi
+}
+
+t_backgrounds() {
+    local png="$WORK/pic.png" jpg="$WORK/pic one.jpg" bg out
+    bg="$WORK/box/bg/config/level-up/backgrounds"
+    out="$(out_dir bg)"
+    cp "$ROOT/wallpapers/level-up.png" "$png"
+    printf '\xff\xd8\xff\xe0fake-jpeg-body' > "$jpg"
+    lut bg apply --no-reload midnight >/dev/null
+    # 1. An image as the wallpaper: copied in; Sway and swaylock both use the copy.
+    lut bg wallpaper --no-reload "$png" >/dev/null
+    local wp
+    wp="$(ls "$bg"/wallpaper-*.png 2>/dev/null)"
+    if [[ -n "$wp" ]] && cmp -s "$wp" "$png" && grep -qxF "output * bg \"$wp\" fill" "$out/sway.conf" \
+        && grep -qxF "image=$wp" "$out/swaylock.conf" && [[ "$(lut bg current)" == midnight ]]; then
+        pass "wallpaper <png>: a copy is used by Sway and the lock screen; the theme stays"
+    else
+        fail "wallpaper <png>: copy '$wp', sway.conf: $(grep '^output' "$out/sway.conf")"
+    fi
+    # 2. A theme change keeps your wallpaper.
+    lut bg apply --no-reload daylight >/dev/null
+    if grep -qxF "output * bg \"$wp\" fill" "$out/sway.conf"; then
+        pass "a theme change keeps your wallpaper"
+    else
+        fail "a theme change lost your wallpaper"
+    fi
+    # 3. A JPEG (name with a space) for the lock screen only.
+    lut bg lockscreen --no-reload "$jpg" >/dev/null
+    local lk
+    lk="$(ls "$bg"/lockscreen-*.jpg 2>/dev/null)"
+    if [[ -n "$lk" ]] && grep -qxF "image=$lk" "$out/swaylock.conf" && grep -qxF "output * bg \"$wp\" fill" "$out/sway.conf" \
+        && [[ "$(lut bg backgrounds)" == "wallpaper: $wp"$'\n'"lockscreen: $lk" ]]; then
+        pass "lockscreen <jpg>: only the lock screen changes; backgrounds shows both"
+    else
+        fail "lockscreen <jpg>: $(grep '^image\|^color' "$out/swaylock.conf"); backgrounds: $(lut bg backgrounds | tr '\n' ' ')"
+    fi
+    # 4. Colors, then back to the defaults; old copies are removed.
+    lut bg wallpaper --no-reload "#ABCDEF" >/dev/null
+    lut bg lockscreen --no-reload "#123456" >/dev/null
+    if grep -qxF "output * bg #abcdef solid_color" "$out/sway.conf" && grep -qxF "color=123456" "$out/swaylock.conf" \
+        && [[ -z "$(ls "$bg"/wallpaper-* "$bg"/lockscreen-* 2>/dev/null)" ]]; then
+        pass "colors work for both; images no longer used are removed"
+    else
+        fail "colors: $(grep '^output' "$out/sway.conf"), $(grep '^color' "$out/swaylock.conf"), left: $(ls "$bg")"
+    fi
+    lut bg wallpaper --no-reload default >/dev/null
+    lut bg lockscreen --no-reload wallpaper >/dev/null
+    if grep -qxF "output * bg #dfe3e8 solid_color" "$out/sway.conf" && grep -qxF "color=dfe3e8" "$out/swaylock.conf"; then
+        pass "default / wallpaper: back to the theme's wallpaper on both"
+    else
+        fail "defaults: $(grep '^output' "$out/sway.conf"), $(grep '^color\|^image' "$out/swaylock.conf")"
+    fi
+    # 5. Not an image, a missing file, a bad color: refused, nothing changes.
+    local before rc
+    before="$(sums "$out")"
+    printf 'hello\n' > "$WORK/not-image.png"
+    for args in "wallpaper $WORK/not-image.png" "wallpaper $WORK/missing.png" "lockscreen #12345" "wallpaper"; do
+        rc=0
+        # shellcheck disable=SC2086 # split on purpose
+        lut bg $args >/dev/null 2>&1 || rc=$?
+        if (( rc == 1 )) && [[ "$(sums "$out")" == "$before" ]]; then
+            pass "'$args' is refused and changes nothing"
+        else
+            fail "'$args': exit $rc, output changed: $([[ "$(sums "$out")" == "$before" ]] && echo no || echo yes)"
+        fi
+    done
+    # 6. Your image deleted by hand: the theme still applies, with its own wallpaper.
+    lut bg wallpaper --no-reload "$png" >/dev/null
+    rm -f "$bg"/wallpaper-*
+    rc=0
+    lut bg apply --no-reload level-up >/dev/null 2>&1 || rc=$?
+    if (( rc == 0 )) && grep -q "^output \* bg \".*/wallpapers/level-up.png\" fill$" "$out/sway.conf"; then
+        pass "a deleted wallpaper image falls back to the theme's"
+    else
+        fail "deleted image: exit $rc, $(grep '^output' "$out/sway.conf")"
     fi
 }
 
@@ -355,6 +431,7 @@ t_current_and_list
 t_bad_palettes
 t_bad_names
 t_user_theme_wins
+t_backgrounds
 t_template_errors
 t_sway_validation
 t_fuzzel_config

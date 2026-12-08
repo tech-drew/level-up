@@ -6,6 +6,9 @@
 #   level-up-theme apply [--no-reload] <name>   Apply a theme and reload running apps
 #   level-up-theme list                         List themes; * marks the current one
 #   level-up-theme current                      Print the current theme's name
+#   level-up-theme wallpaper <image|#rrggbb|default>     Your own desktop wallpaper (kept across themes)
+#   level-up-theme lockscreen <image|#rrggbb|wallpaper>  Your own lock screen (default: the wallpaper)
+#   level-up-theme backgrounds                  Show the wallpaper and lock screen in use
 #   level-up-theme help
 #
 # Exit codes: 0 done; 1 error, nothing changed; 2 applied, but a live reload failed.
@@ -22,6 +25,11 @@ fi
 SHIPPED_THEMES="$LEVEL_UP_ROOT/themes"
 ADAPTERS="$LEVEL_UP_ROOT/theme-manager/adapters"
 WALLPAPERS="$LEVEL_UP_ROOT/wallpapers"
+# Your own wallpaper and lock screen: copies of the images, and backgrounds.conf
+# (wallpaper=, lockscreen=: a file name in this folder or #rrggbb; empty = default).
+BG_DIR="$CONFIG_HOME/level-up/backgrounds"
+BG_CONF="$BG_DIR/backgrounds.conf"
+BG_MAX_BYTES=$((64 * 1024 * 1024))
 
 TEXT_KEYS=(name gtk_scheme wallpaper font_mono font_ui font_size)
 COLOR_KEYS=(bg bg_alt fg fg_dim accent accent_hover accent_active accent_fg
@@ -39,14 +47,16 @@ RE_NAME='^[A-Za-z0-9][A-Za-z0-9 ._()+-]*$'
 RE_FILE='^[A-Za-z0-9][A-Za-z0-9._-]*$'
 
 declare -A P=()     # the palette being applied
+declare -A B=()     # backgrounds.conf
 WORK=""             # temporary render folder
+LOCKED=0
 
 die()  { printf '%s: %s\n' "$PROG" "$*" >&2; exit 1; }
 cleanup() { [[ -n "$WORK" ]] && rm -rf "$WORK"; return 0; }
 trap cleanup EXIT
 
 usage() {
-    sed -n '2,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '2,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 # Print the folder of theme <id>: your own themes first, then the shipped ones.
@@ -80,7 +90,7 @@ load_palette() {
 
 # Check P, normalize colors to lower case, then add the derived keys.
 check_palette() {
-    local file="$1" id="$2" dir key val wp=""
+    local file="$1" id="$2" dir key val wp="" lk
     dir="$(dirname "$file")"
     for key in "${DERIVED_KEYS[@]}"; do
         [[ -v "P[$key]" ]] && die "$file: '$key' is set by the theme manager; remove it"
@@ -110,9 +120,7 @@ check_palette() {
     P[theme]="$id"
     val="${P[wallpaper]}"
     if [[ "$val" == \#* ]]; then
-        P[wallpaper_file]=""
-        P[sway_wallpaper]="$val solid_color"
-        P[swaylock_wallpaper]="color=${val#\#}"
+        wp="$val"
     else
         [[ "$val" =~ $RE_FILE ]] || die "$file: 'wallpaper' must be a file name (no folders) or a color"
         for wp in "$dir/$val" "$WALLPAPERS/$val" ""; do
@@ -120,10 +128,27 @@ check_palette() {
         done
         [[ -n "$wp" ]] || die "$file: wallpaper '$val' not found in the theme folder or $WALLPAPERS"
         wp="$(cd "$(dirname "$wp")" && pwd)/$(basename "$wp")"
-        [[ "$wp" == *[\"\\]* ]] && die "wallpaper path must not contain \" or \\: $wp"
+    fi
+    # Your own wallpaper and lock screen win over the theme's; the lock screen
+    # shows the wallpaper unless you chose one for it.
+    read_backgrounds
+    val="$(own_background wallpaper)" && wp="$val"
+    lk="$wp"
+    val="$(own_background lockscreen)" && lk="$val"
+    for val in "$wp" "$lk"; do
+        [[ "$val" == *[\"\\]* ]] && die "wallpaper path must not contain \" or \\: $val"
+    done
+    if [[ "$wp" == \#* ]]; then
+        P[wallpaper_file]=""
+        P[sway_wallpaper]="$wp solid_color"
+    else
         P[wallpaper_file]="$wp"
         P[sway_wallpaper]="\"$wp\" fill"
-        P[swaylock_wallpaper]="image=$wp"
+    fi
+    if [[ "$lk" == \#* ]]; then
+        P[swaylock_wallpaper]="color=${lk#\#}"
+    else
+        P[swaylock_wallpaper]="image=$lk"
     fi
     if [[ "${P[gtk_scheme]}" == dark ]]; then
         P[gtk_theme]="Adwaita-dark"
@@ -251,7 +276,117 @@ run_hooks() {
     return "$failed"
 }
 
+# Read backgrounds.conf into B (data, never sourced). Unknown keys are ignored.
+read_backgrounds() {
+    local line
+    B=()
+    [[ -f "$BG_CONF" ]] || return 0
+    while IFS= read -r line || [[ -n "$line" ]]; do
+        line="${line%$'\r'}"
+        [[ "$line" =~ ^(wallpaper|lockscreen)=(.*)$ ]] && B[${BASH_REMATCH[1]}]="${BASH_REMATCH[2]}"
+    done < "$BG_CONF"
+}
+
+# Print your own <wallpaper|lockscreen>: a full image path or #rrggbb. Fails when
+# you chose none. A broken entry (image gone) is skipped with a warning, so a
+# theme can always be applied.
+own_background() {
+    local val="${B[$1]:-}"
+    [[ -n "$val" ]] || return 1
+    if [[ "$val" =~ $RE_COLOR ]]; then
+        printf '%s\n' "${val,,}"
+    elif [[ "$val" =~ $RE_FILE && -f "$BG_DIR/$val" ]]; then
+        printf '%s\n' "$BG_DIR/$val"
+    else
+        printf '%s: your %s "%s" is gone; using the default\n' "$PROG" "$1" "$val" >&2
+        return 1
+    fi
+}
+
+write_backgrounds() {
+    local tmp
+    mkdir -p "$BG_DIR"
+    tmp="$(mktemp "$BG_DIR/.backgrounds.XXXXXX")"
+    {
+        echo "# Your wallpaper and lock screen. Written by level-up-theme; change them with"
+        echo "# \"level-up-theme wallpaper|lockscreen\" or Level-Up Settings, Appearance."
+        printf 'wallpaper=%s\n' "${B[wallpaper]:-}"
+        printf 'lockscreen=%s\n' "${B[lockscreen]:-}"
+    } > "$tmp"
+    mv -f "$tmp" "$BG_CONF"
+}
+
+# Print png or jpg from the file's first bytes; fail for anything else.
+image_type() {
+    local head
+    head="$(head -c 8 -- "$1" | od -An -tx1 | tr -d ' \n')"
+    case "$head" in
+        89504e470d0a1a0a) echo png ;;
+        ffd8ff*) echo jpg ;;
+        *) return 1 ;;
+    esac
+}
+
+# level-up-theme wallpaper|lockscreen [--no-reload] <value>
+cmd_background() {
+    local kind="$1" opts=() val="" arg type sum name tmp f theme keep
+    shift
+    for arg in "$@"; do
+        case "$arg" in
+            --no-reload) opts=(--no-reload) ;;
+            *) [[ -z "$val" ]] || die "$kind takes one value"; val="$arg" ;;
+        esac
+    done
+    [[ -n "$val" ]] || die "usage: $PROG $kind [--no-reload] <image file|#rrggbb|$([[ $kind == wallpaper ]] && echo default || echo wallpaper)>"
+    theme="$(current_id || true)"
+    [[ -n "$theme" ]] || theme=level-up
+    lock
+    read_backgrounds
+    if [[ "$val" == default || ( "$kind" == lockscreen && "$val" == wallpaper ) \
+        || ( "$kind" == wallpaper && "$val" == theme ) ]]; then
+        B[$kind]=""
+    elif [[ "$val" =~ $RE_COLOR ]]; then
+        B[$kind]="${val,,}"
+    else
+        [[ -f "$val" && -r "$val" ]] || die "'$val' is not a readable file"
+        (( $(stat -c %s -- "$val") <= BG_MAX_BYTES )) || die "'$val' is larger than 64 MB"
+        type="$(image_type "$val")" || die "'$val' is not a PNG or JPEG image"
+        sum="$(sha256sum -- "$val" | cut -c1-12)"
+        name="$kind-$sum.$type"
+        mkdir -p "$BG_DIR"
+        if [[ ! -f "$BG_DIR/$name" ]]; then
+            tmp="$(mktemp "$BG_DIR/.image.XXXXXX")"
+            cp -- "$val" "$tmp"
+            chmod 644 "$tmp"
+            mv -f "$tmp" "$BG_DIR/$name"
+        fi
+        B[$kind]="$name"
+    fi
+    write_backgrounds
+    # Images no longer chosen go (the folder holds only what is in use).
+    for f in "$BG_DIR"/wallpaper-* "$BG_DIR"/lockscreen-*; do
+        keep="${f##*/}"
+        [[ "$keep" == "${B[wallpaper]:-}" || "$keep" == "${B[lockscreen]:-}" ]] || rm -f "$f"
+    done
+    # Not inside "||" or "if": that would turn off "set -e" in the apply.
+    cmd_apply "${opts[@]}" "$theme"
+}
+
+# Show what the desktop and the lock screen use.
+cmd_backgrounds() {
+    local theme dir wp lk
+    theme="$(current_id || true)"
+    [[ -n "$theme" ]] || theme=level-up
+    dir="$(find_theme "$theme")" || die "no theme named '$theme'"
+    read_backgrounds
+    wp="$(own_background wallpaper 2>/dev/null)" || wp="theme ($(sed -n 's/^wallpaper=//p' "$dir/palette.conf" | head -n 1))"
+    lk="$(own_background lockscreen 2>/dev/null)" || lk="wallpaper"
+    printf 'wallpaper: %s\nlockscreen: %s\n' "$wp" "$lk"
+}
+
 lock() {
+    (( LOCKED )) && return 0
+    LOCKED=1
     local dir="${XDG_RUNTIME_DIR:-}"
     [[ -n "$dir" && -d "$dir" && -w "$dir" ]] || dir="$CONFIG_HOME/level-up"
     mkdir -p "$dir"
@@ -313,7 +448,7 @@ cmd_list() {
         scheme="$(sed -n 's/^gtk_scheme=//p' "$dir/palette.conf" | head -n 1)"
         mark=" "; [[ "$id" == "$cur" ]] && mark="*"
         where=""; [[ "$dir" == "$USER_THEMES/"* ]] && where="  [yours]"
-        printf '%s %-12s %s (%s)%s\n' "$mark" "$id" "${name:-?}" "${scheme:-?}" "$where"
+        printf '%s %-18s %s (%s)%s\n' "$mark" "$id" "${name:-?}" "${scheme:-?}" "$where"
     done < <(printf '%s\n' "${!seen[@]}" | LC_ALL=C sort)
 }
 
@@ -321,6 +456,8 @@ case "${1:-help}" in
     apply)   shift; cmd_apply "$@" ;;
     list)    cmd_list ;;
     current) cmd_current ;;
+    wallpaper|lockscreen) kind="$1"; shift; cmd_background "$kind" "$@" ;;
+    backgrounds) cmd_backgrounds ;;
     help|-h|--help) usage ;;
     *)       usage >&2; exit 1 ;;
 esac

@@ -62,7 +62,7 @@ Rules (checked on every apply; a bad palette changes nothing):
 ### Where themes come from
 
 1. `${XDG_CONFIG_HOME:-$HOME/.config}/level-up/themes/<name>/` - your own themes. A theme here wins over a shipped one with the same name.
-2. `themes/<name>/` in the Level-Up folder - the shipped themes: `level-up`, `midnight` (dark), `daylight` (light).
+2. `themes/<name>/` in the Level-Up folder - the shipped themes: `level-up` (the original), `midnight`, `nord`, `gruvbox`, `everforest`, `catppuccin-mocha`, `rose-pine` (dark), `daylight` and `solarized-light` (light). The six named after well-known color schemes use those schemes' colors (credits: `licenses/themes.txt`).
 
 ## Templates
 
@@ -148,10 +148,21 @@ When Sway's socket is not in `SWAYSOCK` (for example over SSH), the Sway hook us
 level-up-theme apply [--no-reload] <name>   Apply a theme and reload running apps
 level-up-theme list                         List themes; * marks the current one
 level-up-theme current                      Print the current theme's name
+level-up-theme wallpaper <image|#rrggbb|default>     Your own desktop wallpaper (kept across themes)
+level-up-theme lockscreen <image|#rrggbb|wallpaper>  Your own lock screen (default: the wallpaper)
+level-up-theme backgrounds                  Show the wallpaper and lock screen in use
 level-up-theme help
 ```
 
 Exit codes: `0` done; `1` error, nothing changed; `2` theme applied, but at least one running app failed to reload.
+
+### Your own wallpaper and lock screen
+
+- `level-up-theme wallpaper <image>` copies a PNG or JPEG (checked by its first bytes, up to 64 MB) into `${XDG_CONFIG_HOME:-$HOME/.config}/level-up/backgrounds/` as `wallpaper-<hash>.png|jpg`, records it in `backgrounds.conf` there, and applies the current theme again. `lockscreen <image>` does the same for the lock screen. A color (`#rrggbb`) works too.
+- `wallpaper default` goes back to the theme's wallpaper; `lockscreen wallpaper` makes the lock screen show the wallpaper again (the default).
+- Your choice stays when you change the theme: it wins over the palette's `wallpaper`. The lock screen shows the wallpaper (yours or the theme's) unless you chose one for it. `sway_wallpaper`, `swaylock_wallpaper` and `wallpaper_file` show what is used.
+- Copies are kept so the picture survives when you move or delete the original; images no longer chosen are removed. If a copy goes missing, the theme's wallpaper is used and the apply still works.
+- `--no-reload` works as with `apply`. Thunar's right-click **Set as Wallpaper** / **Set as Lock Screen** and Level-Up Settings, Appearance, use these commands.
 
 Environment:
 
