@@ -1,0 +1,30 @@
+// Level-Up Waybar: a basic bar (more modules come later). Layout only:
+// colors and fonts come from the theme, through style.css.
+{
+    "layer": "top",
+    "position": "top",
+    "height": 30,
+    "spacing": 4,
+    "modules-left": ["sway/workspaces", "sway/mode", "sway/scratchpad"],
+    "modules-center": ["clock"],
+    "modules-right": ["tray"],
+
+    "sway/workspaces": {
+        "disable-scroll": false,
+        "all-outputs": false
+    },
+    "sway/scratchpad": {
+        "format": "\uf2d2 {count}",
+        "show-empty": false,
+        "tooltip-format": "{app}: {title}"
+    },
+    "clock": {
+        "format": "{:%a %d %b %H:%M}",
+        "tooltip-format": "<tt>{calendar}</tt>",
+        "on-click": "gnome-calendar"
+    },
+    "tray": {
+        "icon-size": 18,
+        "spacing": 10
+    }
+}

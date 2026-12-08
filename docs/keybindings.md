@@ -1,197 +1,80 @@
-# Level-Up Keybindings Guide
+# Level-Up Keybindings
 
-This document provides an overview of the most common keybindings included in this Hyprland configuration, along with instructions on how to customize them.
+**Super** is the Windows key. The keys live in `~/.config/sway/keybindings.conf` (Super + Shift + H opens it). Sway's own documentation: `man 5 sway`.
 
-Hyprland’s official keybinding documentation:
-[https://wiki.hypr.land/Configuring/Binds/](https://wiki.hypr.land/Configuring/Binds/)
+## Apps
 
----
+| Keys | Opens |
+|---|---|
+| Super + T, Super + Enter | Terminal (Alacritty) |
+| Super + S | App launcher (Fuzzel). Esc closes it. |
+| Super + B | Firefox |
+| Super + E | Files (Thunar) |
+| Super + K | Text editor (Mousepad) |
+| Super + Esc | btop (like a task manager) |
+| Super + Shift + S | Screenshot of an area, copied to the clipboard |
 
-# Modifier Key
+## Windows
 
-This configuration defines:
+| Keys | Does |
+|---|---|
+| Super + C | Close the window |
+| Super + F | Float the window, or tile it again |
+| Super + Shift + F | Full screen on or off |
+| Super + Shift + L | Turn side-by-side windows into one above the other, and back |
+| Super + arrows | Move focus |
+| Super + Shift + arrows | Move the window |
+| Super + R, then arrows | Resize (Enter or Esc to stop) |
+| Super + left mouse drag | Move a window |
+| Super + right mouse drag | Resize a window |
 
-```
-$mainMod = SUPER
-```
+## Workspaces
 
-This means **Super (Windows key)** is used as the primary modifier throughout keybindings.
+| Keys | Does |
+|---|---|
+| Super + 1 … 9, 0 | Go to workspace 1 … 10 |
+| Super + Shift + 1 … 9, 0 | Move the window to workspace 1 … 10 |
+| Super + mouse wheel | Next or previous workspace |
+| Super + D | Show or hide the scratchpad (a hidden drawer for windows) |
+| Super + Shift + D | Put the window in the scratchpad |
 
----
+## Session
 
-# Application Launcher Keybindings
+| Keys | Does |
+|---|---|
+| Super + L | Lock the screen |
+| Super + Q | Log out (asks first) |
+| Super + Shift + C | Reload Sway's config |
 
-| Keybinding            | Action              | Description                       |
-| --------------------- | ------------------- | --------------------------------- |
-| **SUPER + b**         | `exec firefox`      | Open Firefox browser              |
-| **SUPER + e**         | `exec dolphin`      | Open file manager                 |
-| **SUPER + t**         | `exec alacritty`    | Open terminal                     |
-| **SUPER + s**         | `exec wofi`         | Application/search menu           |
-| **SUPER + v**         | `exec virt-manager` | Virtual machine manager           |
-| **SUPER + k**         | `exec kwrite`       | Text editor                       |
-| **SUPER + Shift + S** | `grim + slurp`      | Screenshot selection to clipboard |
+## Edit the configs
 
-### Wofi Application Menu
-This configuration launches the Wofi menu with **SUPER + s**.  
-Press **Esc** to close Wofi without launching anything. 
-Wofi is also used for the Power Options menu on the Waybar.
-Just like the main launcher, you can press **Esc** to close it as well
+| Keys | Opens in Neovim |
+|---|---|
+| Super + H | `~/.config/sway/config` |
+| Super + Shift + H | `~/.config/sway/keybindings.conf` |
+| Super + A | `~/.config/alacritty/alacritty.toml` |
+| Super + W | `~/.config/waybar/config.jsonc` |
+| Super + Shift + W | `~/.config/waybar/style.css` |
 
----
+## Media keys
 
-# Window Management
+Volume up, down, mute and mic mute (`wpctl`), screen brightness (`brightnessctl`), and play, pause, next and previous (`playerctl`). They also work on the lock screen.
 
-### Basic Actions
+## Changing a key
 
-| Keybinding            | Action                           |
-| --------------------- | -------------------------------- |
-| **SUPER + c**         | Close active window              |
-| **SUPER + f**         | Toggle floating window           |
-| **SUPER + p**         | Toggle pseudotile (dwindle mode) |
-| **SUPER + l**         | Lock screen (`hyprlock`)         |
-| **SUPER + Shift + l** | Toggle split layout              |
+Add your own keys in a new file in `~/.config/sway/config.d/`, for example `~/.config/sway/config.d/my-keys.conf`:
 
-### Window Movement (Keyboard)
-
-| Keybinding                  | Action                     |
-| --------------------------- | -------------------------- |
-| **SUPER + ←/→/↑/↓**         | Move focus between windows |
-| **SUPER + Shift + ←/→/↑/↓** | Swap window with neighbor  |
-
-### Window Movement (Mouse)
-
-| Keybinding                     | Action        |
-| ------------------------------ | ------------- |
-| **SUPER + Left Click + Drag**  | Move window   |
-| **SUPER + Right Click + Drag** | Resize window |
-
----
-
-# Workspaces
-
-### Switching Workspaces
-
-| Keybinding      | Action                  |
-| --------------- | ----------------------- |
-| **SUPER + 1–4** | Switch to workspace 1–4 |
-
-### Moving Windows to Workspaces
-
-| Keybinding              | Action                   |
-| ----------------------- | ------------------------ |
-| **SUPER + Shift + 1–4** | Move window to workspace |
-
-### Scrolling Between Workspaces
-
-| Keybinding                 | Action                          |
-| -------------------------- | ------------------------------- |
-| **SUPER + Scroll Up/Down** | Move to next/previous workspace |
-
----
-
-# Special Workspace (Scratchpad)
-
-| Keybinding            | Action                                      |
-| --------------------- | ------------------------------------------- |
-| **SUPER + D**         | Toggle the special “magic” workspace        |
-| **SUPER + Shift + D** | Move active window to the special workspace |
-
----
-
-# Configuration Shortcuts
-
-Easily edit relevant config files.:
-
-| Keybinding            | File                                        |
-| --------------------- | ------------------------------------------- |
-| **SUPER + H**         | `~/.config/hypr/hyprland.conf`              |
-| **SUPER + Shift + H** | `~/.config/hypr/hyprlock.conf`              |
-| **SUPER + A**         | `~/.config/alacritty/alacritty.toml`        |
-| **SUPER + Shift + A** | `~/.config/alacritty/alacritty-colors.toml` |
-| **SUPER + W**         | `~/.config/waybar/config`                   |
-| **SUPER + Shift + W** | `~/.config/waybar/style.css`                |
-
----
-
-# Audio Controls
-
-Note: The XF86 audio options bind the sound settings to the defaults of your laptop or keyboard. So for example if you can increase, decrease, or mute
-sound on your device using the function keys, the below keybindings should replicate that functionality with the same keybindings you currently use.
-
-| Keybinding                              | Action                                |
-| --------------------------------------- | ------------------------------------- |
-| **XF86AudioRaiseVolume**                | Volume +5%                            |
-| **XF86AudioLowerVolume**                | Volume -5%                            |
-| **XF86AudioMute**                       | Toggle audio mute                     |
-| **XF86AudioMicMute**                    | Toggle mic mute                       |
-| **XF86AudioNext / Prev / Play / Pause** | Media controls (requires `playerctl`) |
-
----
-
-# Screen Brightness
-
-
-Note: The XF86 brightness options bind the brightness settings to the defaults of your laptop or keyboard. So for example if you can increase or decrease,
-screen brightness on your device using the function keys, the below keybindings should replicate that functionality with the same keybindings you currently use.
-
-| Keybinding                | Action              |
-| ------------------------- | ------------------- |
-| **XF86MonBrightnessUp**   | Increase brightness |
-| **XF86MonBrightnessDown** | Decrease brightness |
-
----
-
-# How to Modify Keybindings
-
-All keybindings are defined in your Hyprland config file:
-
-```
-~/.config/hypr/hyprland.conf
+```text
+bindsym $mod+n exec nautilus
 ```
 
-### Changing a keybinding
+Then press Super + Shift + C. Files in `config.d/` are read last and are never touched by Level-Up updates. To change a Level-Up key, use `unbindsym` first, then bind it again.
 
-To change a binding, edit the `bind = ...` line.
-Example — change the terminal shortcut:
+## Changes from the Hyprland edition
 
-```ini
-# Original
-bind = $mainMod, t, exec, $terminal
-
-# Change SUPER + t to SUPER + Return:
-bind = $mainMod, RETURN, exec, $terminal
-```
-
-### Adding a new keybinding
-
-Follow the standard format:
-
-```
-bind = <modifiers>, <key>, <action>, <arguments>
-```
-
-Example — launch a music player:
-
-```ini
-bind = $mainMod, m, exec, strawberry
-```
-
-### Reload Hyprland to apply changes
-
-Inside Hyprland:
-
-```
-SUPER + Shift + R
-```
-
-(or restart the session entirely)
-
----
-
-# Tips for Users
-
-* To find valid keys, refer to: [https://wiki.hypr.land/Configuring/Binds/#keys](https://wiki.hypr.land/Configuring/Binds/#keys)
-* `$mainMod` can be changed to `ALT` or other modifiers if desired.
-* Mouse bindings use `bindm` and multimedia keys use `bindl` or `bindel`.
-
-
+- Super + P (pseudo-tiling) and Super + V (virt-manager) are gone: Sway has no pseudo-tiling, and virt-manager is not part of Level-Up.
+- Super + Shift + A (terminal colors) is gone: colors come from the theme (`level-up-theme`).
+- Super + Shift + H opens the keybindings file instead of the lock screen config (the lock screen's look comes from the theme).
+- The special workspace is now Sway's scratchpad (Super + D).
+- Super + Q asks before logging out.
+- New: Super + Enter, Super + Shift + F, Super + R, Super + Shift + C, workspaces 5 to 10.

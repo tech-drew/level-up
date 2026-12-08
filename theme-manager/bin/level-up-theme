@@ -191,8 +191,10 @@ render() {
 validate() {
     local log
     if [[ -f "$WORK/files/sway.conf" ]] && command -v sway >/dev/null 2>&1; then
+        # A private runtime folder, so the check leaves no Wayland socket behind.
+        [[ -d "$WORK/run" ]] || mkdir -m 700 "$WORK/run"
         if ! log="$(WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 \
-                XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-$WORK}" \
+                XDG_RUNTIME_DIR="$WORK/run" \
                 sway -C -c "$WORK/files/sway.conf" 2>&1)"; then
             die "Sway rejects the generated sway.conf: $(grep -m1 'Error on line' <<<"$log" \
                 || grep -m1 ERROR <<<"$log" || true)"

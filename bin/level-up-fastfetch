@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Fastfetch in the current Level-Up theme's colors. Alacritty runs this when it opens.
+# Reads ~/.config/level-up/theme/palette.conf as data (never sourced). Without
+# it, Fastfetch runs with its own colors. Arguments are passed to fastfetch.
+set -euo pipefail
+
+palette="${XDG_CONFIG_HOME:-$HOME/.config}/level-up/theme/palette.conf"
+declare -A c=()
+if [[ -r "$palette" ]]; then
+    while IFS='=' read -r key val || [[ -n "$key" ]]; do
+        case "$key" in
+            accent|fg) [[ "$val" =~ ^#[0-9a-fA-F]{6}$ ]] && c[$key]="$val" ;;
+        esac
+    done < "$palette"
+fi
+
+# "#7b5cff" -> "38;2;123;92;255" (a 24-bit ANSI color, as Fastfetch takes it)
+ansi() {
+    local h="${1#\#}"
+    printf '38;2;%d;%d;%d' "0x${h:0:2}" "0x${h:2:2}" "0x${h:4:2}"
+}
+
+args=()
+if [[ -n "${c[accent]:-}" && -n "${c[fg]:-}" ]]; then
+    args=(--logo-color-1 "$(ansi "${c[accent]}")" --logo-color-2 "$(ansi "${c[fg]}")"
+        --color-keys "$(ansi "${c[accent]}")" --color-title "$(ansi "${c[accent]}")")
+fi
+exec fastfetch "${args[@]}" "$@"

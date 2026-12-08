@@ -1,0 +1,10 @@
+# Level-Up login screen: greetd runs tuigreet on tty1, and tuigreet starts the
+# Level-Up Sway session. Installed by Level-Up (installer/modules/login.sh).
+# Fedora's original file is kept next to this one as config.toml.fedora.
+
+[terminal]
+vt = 1
+
+[default_session]
+command = "tuigreet --time --remember --asterisks --greeting 'Welcome to Level-Up' --cmd /usr/local/bin/level-up-session"
+user = "greetd"

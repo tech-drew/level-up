@@ -1,6 +1,8 @@
 ﻿# Level-Up
 
-**Level-Up** is a customizable desktop environment built on **Fedora KDE Plasma Desktop Edition**, featuring **Hyprland** as the dynamic window manager. It comes preconfigured with a curated set of tools and aesthetic customizations, including **Waybar**, **Alacritty**, **Fastfetch**, **Dolphin**, and more.
+**Level-Up** is a themed **Sway** desktop built on a minimal **Fedora Server 45**, using only Fedora's own repositories. One command installs it, and one command (`level-up-theme apply <name>`) changes the colors of the whole desktop. It comes with **Waybar**, **Fuzzel**, **Alacritty** with **Fastfetch**, **Zsh**, **Tmux**, **Neovim** with **LazyVim**, **btop** and a set of everyday apps.
+
+> **The Sway edition is being built** (version 3.0.0, on the `develop` branch). The older Hyprland edition for Fedora KDE Plasma is kept in the `archive/hyprland` branch and the `v2.3-hyprland-final` tag.
 
 > Linux is about making your computer work for you.  
 > This configuration is meant to be a starting point, not a final product. Feel free to try it out, tweak it, and make Level-Up your own.
@@ -17,9 +19,8 @@ Level-Up is fully functional and used as my daily driver, meeting my personal ne
 
 ### Known Limitations
 
-- Screen capture is not currently supported for video recording.
-
-- Some applications may experience GUI issues in Hyprland; these are typically resolved by using a standard Plasma session.
+- Screen sharing (for example in Zoom) is still being set up for the Sway edition.
+- Real hardware (laptop brightness, battery, several monitors, NVIDIA) is not fully tested yet.
 
 Overall, the system is stable, reliable, and suitable for everyday use.
 
@@ -29,7 +30,7 @@ Updates will be limited while I focus on other projects, though development may 
 
 ## Project Screenshots
 
-Below are some screenshots showcasing **Level-Up** in action:
+Below are some screenshots of the earlier Hyprland edition (new ones will follow for the Sway edition):
 
 ![screenshot 1](project-screenshots/screenshot1.png)  
 _An example of the main user interface._
@@ -49,7 +50,13 @@ _A layout with a few applications open in a tiled setup. Dolphin is using the Le
 
 Before proceeding with the installation, please **read the [Compatibility and Security Disclaimer](docs/compatibility-and-security-disclaimer.md)** to ensure that your system meets the necessary requirements and to be aware of any potential issues.
 
-Once you've reviewed the disclaimer, follow the steps in the [INSTALL.md](INSTALL.md) to get started with the installation.
+Once you've reviewed the disclaimer, install Fedora Server 45, then run:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/tech-drew/level-up/main/setup.sh | bash
+```
+
+The full steps are in [INSTALL.md](INSTALL.md); how the installer works is in [docs/installer.md](docs/installer.md).
 
 ---
 
@@ -142,7 +149,10 @@ Optional guides and resources are available in the [docs](docs/) folder, includi
 - [INSTALL](INSTALL.md) – Installation instructions for setting up the project.
 - [CHANGELOG](CHANGELOG.md) – Project version history and updates.
 - [Branches Overview](docs/branches.md) – Overview of branches, including their purposes, changes, and related issues.
-- [Logging Locations and Troubleshooting](docs/logging-locations-and-troubleshooting.md) – Guide on where to find logs for the installation process, hyprland, waybar, and troubleshooting tips.
+- [Logging Locations and Troubleshooting](docs/logging-locations-and-troubleshooting.md) – Where the installer and Sway write their logs, and troubleshooting tips.
+- [Installer](docs/installer.md) – How the one-line install works.
+- [Keybindings](docs/keybindings.md) – All the keys.
+- [Theme Manager](docs/theme-manager.md) – How themes work.
 - [Post-Install Resources](docs/post-install-resources.md) – Optional tools, drivers, and tweaks.
 - [Fedora KDE Plasma SSH Setup](docs/fedora-kde-plasma-ssh-setup.md) – Optional SSH configuration tips.
 - [Github Private Repo Access Setup](docs/github-private-repo-access-setup.md) – Optional setup guide for private repo access.

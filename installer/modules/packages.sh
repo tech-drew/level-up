@@ -1,0 +1,27 @@
+# shellcheck shell=bash
+# Module "packages": the desktop's Fedora packages. Fonts, the login screen and
+# the apps have their own modules.
+
+# The desktop, and what the Theme Manager needs (dconf, gsettings-desktop-schemas,
+# swaybg, mesa-dri-drivers). sway-config-minimal: Sway's fallback config without
+# extra packages (Level-Up brings its own config).
+LU_PKGS_DESKTOP=(
+    sway sway-config-minimal swaybg swaylock waybar fuzzel mako
+    xorg-x11-server-Xwayland mesa-dri-drivers
+    dconf gsettings-desktop-schemas dbus-tools dbus-daemon xdg-user-dirs
+    adwaita-icon-theme hicolor-icon-theme
+    pipewire wireplumber pipewire-pulseaudio pipewire-alsa
+    wl-clipboard grim slurp brightnessctl playerctl
+)
+
+# Terminal tools. The last line is what LazyVim needs (a compiler and
+# tree-sitter-cli build its syntax parsers).
+LU_PKGS_TERMINAL=(
+    alacritty fastfetch zsh zsh-autosuggestions zsh-syntax-highlighting tmux btop
+    neovim git-core curl tar xz
+    gcc make ripgrep fd-find fzf tree-sitter-cli lazygit
+)
+
+mod_packages() {
+    pkg_install "${LU_PKGS_DESKTOP[@]}" "${LU_PKGS_TERMINAL[@]}"
+}

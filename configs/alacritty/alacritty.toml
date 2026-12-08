@@ -1,24 +1,15 @@
-﻿# ~/.config/alacritty/alacritty.toml
+# Level-Up Alacritty: layout only. Colors and fonts come from the theme (import below).
+
 [general]
-import = ["~/.config/alacritty/alacritty-colors.toml"]
+import = ["~/.config/level-up/theme/alacritty.toml"]
 
 [window]
-decorations = "full"
-opacity = 0.95
-blur = true
-startup_mode = "Windowed"
+padding = { x = 8, y = 6 }
 dynamic_padding = true
+opacity = 0.95
 dimensions = { columns = 100, lines = 30 }
 
-[font]
-normal = { family = "Noto Sans Mono", style = "Regular" }
-bold = { family = "Noto Sans Mono", style = "Bold" }
-italic = { family = "Noto Sans Mono", style = "Italic" }
-size = 11.0
-
-[terminal.shell]
-program = "/bin/bash"
-args = ["-l", "-c", "fastfetch; exec bash --rcfile <(echo 'PS1=\"\\[\\e[0;32m\\]\\u@\\h \\[\\e[0m\\]\\w\\$ \"')"]
-
-
-
+# A new window greets you with Fastfetch in the theme's colors: Zsh sees this
+# and runs level-up-fastfetch once (see ~/.zshrc).
+[env]
+LEVEL_UP_GREETING = "1"

@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Starts a Level-Up Sway session. The login screen (greetd + tuigreet) runs this
+# after you log in. Installed by Level-Up to /usr/local/bin/level-up-session.
+# Sway's log: ${XDG_STATE_HOME:-~/.local/state}/level-up/sway.log (the one before: sway.log.old)
+
+export XDG_CURRENT_DESKTOP=sway
+export XDG_SESSION_DESKTOP=sway
+export XDG_SESSION_TYPE=wayland
+export QT_QPA_PLATFORM="wayland;xcb"
+export _JAVA_AWT_WM_NONREPARENTING=1
+
+case ":$PATH:" in
+    *":$HOME/.local/bin:"*) ;;
+    *) export PATH="$HOME/.local/bin:$PATH" ;;
+esac
+
+state="${XDG_STATE_HOME:-$HOME/.local/state}/level-up"
+mkdir -p "$state"
+[[ -f "$state/sway.log" ]] && mv -f "$state/sway.log" "$state/sway.log.old"
+
+args=()
+# NVIDIA's own driver works with Sway, but Sway wants this flag for it.
+[[ -d /sys/module/nvidia ]] && args+=(--unsupported-gpu)
+
+exec sway "${args[@]}" > "$state/sway.log" 2>&1

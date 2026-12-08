@@ -6,6 +6,27 @@
 - Initial development began around July 2025. Early changes from the first couple of months were not consistently documented, as the project was not yet being actively tracked.
 - I'm new to GitHub, Linux, scripting and programming, so this changelog format may evolve as I learn.
 
+## 2026-12-07 23:00 - One-line installer and Sway desktop (milestone M2)
+
+One command now turns a fresh Fedora Server 45 install into the themed Level-Up Sway desktop, using only Fedora's own repositories. Running it again changes nothing. Design: `docs/installer.md`.
+
+### Added:
+- `setup.sh`: the one-line install (`curl ... | bash`). Clones Level-Up into `~/.local/share/level-up` and starts the installer. `LEVEL_UP_REF` picks a branch, tag or commit.
+- `install.sh` and `installer/`: the installer, in modules (packages, fonts, login, desktop, theme, apps). Each step checks first and only changes what is missing. Configs you edited are kept (the new version is saved next to them as `.level-up-new`); other replaced files are backed up to `~/.local/state/level-up/backup/`.
+- Login screen: greetd with tuigreet, starting Sway through `system/level-up-session`.
+- Fonts: Noto, Font Awesome, and the Nerd Fonts "Symbols Only" font (v3.5.1, checksum checked).
+- Base configs in `configs/` for Sway, Waybar, Fuzzel, Mako, Alacritty, GTK 4, Fastfetch, tmux and Zsh. Each one includes its Theme Manager file and sets no colors or fonts of its own.
+- `bin/level-up-fastfetch`: Fastfetch in the theme's colors, shown when a terminal opens.
+- LazyVim as the Neovim setup.
+- `tests/installer/`: unit tests, a package-name check, a test that no home paths or user names are hard-coded, ShellCheck, and an end-to-end test that installs in the test VM and logs in through tuigreet as two different users.
+
+### Updated:
+- `README.md`, `INSTALL.md`, `docs/keybindings.md`, `docs/logging-locations-and-troubleshooting.md`, `docs/acknowledgments.md` and `docs/compatibility-and-security-disclaimer.md` now describe the Sway edition.
+- `theme-manager/bin/level-up-theme`: its Sway config check now runs in a private runtime folder, so it no longer leaves a stray Wayland socket behind.
+
+### Removed:
+- The Hyprland edition files that the Sway configs replace: `configs/hypr/`, `configs/wofi/`, `configs/waybar/config` and its power-menu script, `configs/alacritty/alacritty-colors.toml`, `configs/fastfetch/config.toml`, `scripts/`, the Hyprland, hyprlock and Wofi license notes, and `.gitignore` (it only ignored Hyprland lock files). (These removals landed in the commit that added `setup.sh`.)
+
 ## 2026-12-07 21:45 - Theme Manager (Sway Edition, milestone M1)
 
 One command, `level-up-theme apply <name>`, now changes the colors and fonts of Sway, Waybar, Fuzzel, swaylock, Mako, GTK (Thunar), Alacritty and btop, live, with no logout. Design and contract: `docs/theme-manager.md`.

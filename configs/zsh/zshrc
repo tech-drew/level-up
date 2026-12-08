@@ -1,0 +1,53 @@
+# Level-Up Zsh config (~/.zshrc). Installed by Level-Up.
+# Your own additions: put them in ~/.zshrc.local (read last), so Level-Up
+# updates never touch them.
+
+# Commands in ~/.local/bin (level-up-theme, level-up-fastfetch, your own)
+typeset -U path PATH
+path=("$HOME/.local/bin" $path)
+export EDITOR=nvim
+export VISUAL=nvim
+
+# History
+HISTFILE="$HOME/.zsh_history"
+HISTSIZE=10000
+SAVEHIST=10000
+setopt hist_ignore_dups hist_ignore_space share_history extended_history
+setopt auto_cd interactive_comments no_beep
+
+# Completion: Tab opens a menu; lower case matches upper case too.
+autoload -Uz compinit && compinit
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'
+
+# Keys: Emacs style, plus Home, End, Delete and Ctrl+arrows
+bindkey -e
+bindkey '^[[H' beginning-of-line
+bindkey '^[[F' end-of-line
+bindkey '^[[3~' delete-char
+bindkey '^[[1;5C' forward-word
+bindkey '^[[1;5D' backward-word
+
+# Prompt: user@host:folder, in the terminal's theme colors; the exit code when
+# a command fails.
+PROMPT='%F{green}%n@%m%f:%F{blue}%~%f%(?.. %F{red}[%?]%f)%# '
+
+# Plugins (Fedora packages)
+if [[ -r /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]]; then
+    source /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+fi
+
+if [[ -r "$HOME/.zshrc.local" ]]; then
+    source "$HOME/.zshrc.local"
+fi
+
+# A new Alacritty window opens with Fastfetch (once; not in Tmux or nested shells).
+if [[ -n "$LEVEL_UP_GREETING" ]]; then
+    unset LEVEL_UP_GREETING
+    [[ -z "$TMUX" ]] && (( $+commands[level-up-fastfetch] )) && level-up-fastfetch
+fi
+
+# Syntax highlighting must be loaded last.
+if [[ -r /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]]; then
+    source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+fi

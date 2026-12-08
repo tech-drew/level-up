@@ -1,44 +1,69 @@
-## Compatibility and Security Disclaimer
-Before proceeding with the installation, please **read the [Compatibility and Security Disclaimer](documentation/compatibility-and-security-disclaimer.md)** to ensure that your system meets the necessary requirements and to be aware of any potential issues.
+# Installing Level-Up
 
-## Install Instructions
----
-If Git is not already installed, install it using the following command:
+Level-Up turns a fresh **Fedora Server 45** (x86_64) into a themed Sway desktop. It uses only Fedora's own repositories.
 
-```bash
-sudo dnf install git -y
-```
-Next, clone the repository and run the installation script:
+Before you start, read the [Compatibility and Security Disclaimer](docs/compatibility-and-security-disclaimer.md).
 
-```bash
-git clone https://github.com/tech-drew/level-up.git
-cd level-up
-chmod +x install.sh
-./install.sh
-```
-**Note:** The install.sh script copies configuration files into the home directory of the user who runs it.
-If you run the script with sudo or as root, those files will be placed in the root user’s home directory (/root) instead of your normal user’s profile.
+## 1. Install Fedora Server 45
 
-To ensure the configuration is applied to your user account, run the "./install.sh" command as your regular user (without sudo):
+- Download Fedora Server 45 from [fedoraproject.org/server](https://fedoraproject.org/server/download) and write it to a USB stick with Fedora Media Writer.
+- During the install, create your user and tick **Make this user administrator** (so it can use `sudo`).
+- No desktop is needed: Level-Up brings its own.
 
-### Important: Logout and Select Level-Up Session
+## 2. Run the one-line install
 
-After the script finishes running, log out of your current session and log back in.
-From the login screen, select the 'Level-Up' session (this is the session you created via the .desktop file). This will launch your Hyprland session with the configured settings and logging enabled.
-
-### Optional Features
-
-- **Dry-Run Mode** – Test the installation without making changes:
+Log in as your user (on the console or over SSH) and run:
 
 ```bash
-./install.sh --dry-run
+curl -fsSL https://raw.githubusercontent.com/tech-drew/level-up/main/setup.sh | bash
 ```
-All actions will be logged and printed, but no files will be copied or packages installed.
 
-**Logs for Dry-Run Mode** are saved to:  
-`$HOME/.local/share/level-up/level-up-install-dryrun.log`
+Prefer to read it first? Download, read, then run:
 
-**Normal Logging** (for regular installations) is saved to:  
-`$HOME/.local/share/level-up/level-up-install.log`
+```bash
+curl -fsSLO https://raw.githubusercontent.com/tech-drew/level-up/main/setup.sh
+less setup.sh
+bash setup.sh
+```
 
+- Run it as your normal user, **not** with `sudo` or as root. It asks for your password once.
+- It shows what it will change and asks before it starts.
+- It takes a while the first time (about 700 MB of packages).
 
+## 3. Restart
+
+```bash
+sudo systemctl reboot
+```
+
+You get the Level-Up login screen. Log in, and Sway starts with the Level-Up theme.
+
+- `Super + T` opens a terminal, `Super + S` the app launcher. All keys: [docs/keybindings.md](docs/keybindings.md).
+- Change the theme: `level-up-theme list`, then `level-up-theme apply midnight` (or `daylight`, `level-up`).
+
+## Running it again
+
+Safe at any time, for example after an update of Level-Up:
+
+```bash
+~/.local/share/level-up/install.sh
+```
+
+It only changes what is different. A run with nothing to do ends with `Done: 0 changes`.
+
+- If you edited a Level-Up config file, your file is kept and the new version is saved next to it as `<file>.level-up-new`.
+- Files of yours that Level-Up replaces the first time are moved to `~/.local/state/level-up/backup/`.
+- Your own Sway additions go in `~/.config/sway/config.d/`, your own Zsh additions in `~/.zshrc.local`. Updates never touch those.
+
+## More users
+
+Every user who wants the Level-Up desktop runs the same one-line install while logged in as themselves. The system part (packages, login screen) is already done, so it only sets up their own files.
+
+## Options
+
+| Setting | What it does |
+|---|---|
+| `LEVEL_UP_REF=develop` | Install another branch or tag (for testing). Use it with that branch's `setup.sh`: `curl -fsSL https://raw.githubusercontent.com/tech-drew/level-up/develop/setup.sh \| LEVEL_UP_REF=develop bash` |
+| `LEVEL_UP_YES=1` | Don't ask before starting |
+
+How the installer works, its modules and its logs: [docs/installer.md](docs/installer.md).
