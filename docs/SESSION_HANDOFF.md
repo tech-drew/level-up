@@ -1,6 +1,6 @@
 # Session Handoff - Level-Up (Sway Edition)
 
-**Saved:** 2026-12-07, after milestone M0. **Next:** M1, the Unified Theme Manager.
+**Saved:** 2026-12-07, after milestone M1. **Next:** M2, the one-line installer and the base desktop.
 **Resume with:** "Read `docs/SESSION_HANDOFF.md` and resume."
 
 ---
@@ -9,11 +9,13 @@
 
 1. Read this file top to bottom.
 2. Read the plan and decisions. They are kept in the developer's notes workspace (the "Second Brain" folder, outside this repo):
-   - `projects/level-up/PLAN.md`: scope, settled answers, milestones, verification, open items.
-   - `DECISIONS.md`: D-002 to D-010.
+   - `projects/level-up/PLAN.md`: scope, milestones (the M2 row has the done criteria), open items.
+   - `DECISIONS.md`: D-002 to D-012.
+   - `journal/2026-12-07-level-up-m1-theme-manager.md`: what M1 built and found.
    - `projects/level-up/level-up-v2.pdf`: the original brief and the Project Director operating framework (plan, delegate, verify, report with a completion status).
-3. Check the git state matches section 1 (`git -C github/level-up status`, `git log --oneline -5`).
-4. Do section 4.
+3. Read `docs/theme-manager.md` in this repo. It is the contract the M2 configs must follow.
+4. Check the git state matches section 1 (`git -C github/level-up status`, `git log --oneline -5`).
+5. Do section 4.
 
 ## 1. Active git state
 
@@ -21,9 +23,15 @@
 - **Current branch:** `develop`, clean, in sync with `origin/develop`.
 - **Recent commits on `develop`:**
   - this handoff commit
-  - `75f8154` chore(git): merge feature/test-vm into develop
-  - `0ad04a8` test(vm): add Fedora Server 45 test VM with snapshots
-  - `71ac366` chore(git): merge main into develop before Sway rebuild
+  - `11d4354` chore(git): merge feature/theme-manager into develop
+  - `bcf9b81` docs(theme): record test results and add CHANGELOG entry
+  - `a70d546` test(theme): add unit, golden and live VM tests
+  - `81f4eb3` feat(theme): add adapters for the 8 themed apps
+  - `1803fba` feat(theme): add level-up-theme renderer and CLI
+  - `e350fb3` feat(theme): add palette format and three themes
+  - `cda2ee2` docs(theme): add Theme Manager design note
+  - `554ce9f` docs(handoff): save session state after M0
+- **Local branch `feature/theme-manager`:** merged, never pushed. Safe to delete.
 - **Backup of the Hyprland edition (do not change):**
   - tag `v2.3-hyprland-final` and branch `archive/hyprland` = old `main` (656c44e)
   - branch `archive/hyprland-develop` = old `develop` (621745e)
@@ -35,25 +43,37 @@
 
 ### M0 - done and verified 2026-12-07
 
-| Item | Evidence |
-|---|---|
-| Hyprland work backed up (tag + 2 archive branches) | `git ls-remote` shows the tag and branches at the commits above |
-| `develop` synced with `main` | Merge 71ac366. Conflicts resolved: `configs/hypr/autostart.conf` (main's `waybar` launch + develop's `nm-applet --indicator`), `configs/waybar/config` (main's tray block) |
-| Fedora Server 45 ISO | `~/.local/share/libvirt/images/iso/Fedora-Server-netinst-x86_64-45-1.4.iso`. CHECKSUM signature verified with Fedora 45 key; SHA-256 OK |
-| Test VM tooling | `tests/vm/vm.sh`, `tests/vm/kickstart.ks.in`, `tests/vm/README.md` (ShellCheck clean) |
-| Test VM `level-up-test` | Fedora Server 45, 8 vCPU, 12 GB RAM, 40 GB, LVM+XFS, BIOS, virtio-vga with 2 heads, SPICE. Test user `lvtest` (SSH key only, passwordless sudo, test only). Only repos: fedora, updates, fedora-cisco-openh264. Snapshot `clean-install`; revert tested. VM is shut off at the `clean-install` state |
+- Hyprland work backed up (tag + 2 archive branches); `develop` synced with `main` (merge 71ac366).
+- Test VM tooling: `tests/vm/vm.sh`, `tests/vm/kickstart.ks.in`, `tests/vm/README.md`.
+- Test VM `level-up-test`: Fedora Server 45, 8 vCPU, 12 GB RAM, 40 GB, LVM+XFS, BIOS, virtio-vga with 2 heads, SPICE. Test user `lvtest` (SSH key only, passwordless sudo, test only). Only repos: fedora, updates, fedora-cisco-openh264.
 
-Nothing from the Sway edition is written yet. The Hyprland files (`configs/hypr/`, old `install.sh`, `scripts/`) are still on `develop`. Remove them in the feature branch that replaces them, not before.
+### M1 - Unified Theme Manager, done and verified 2026-12-07
+
+| Item | Where / evidence |
+|---|---|
+| Design note and contract | `docs/theme-manager.md` |
+| 3 themes | `themes/level-up/` (the old purple look), `themes/midnight/` (dark), `themes/daylight/` (light) |
+| Command | `theme-manager/bin/level-up-theme` (`apply [--no-reload] <name>`, `list`, `current`). Bash + sed. Exit 0 done, 1 error (nothing changed), 2 applied but an app did not reload |
+| 8 adapters | `theme-manager/adapters/<app>/` (template + `reload.sh`): Sway, Waybar, Fuzzel, swaylock, Mako, GTK (Thunar), Alacritty, btop |
+| Tests | `tests/theme-manager/` (`run.sh` unit + golden files, `live.sh` headless Sway, `run-in-vm.sh`). From snapshot `m1-apps`: 41/41 unit, 37/37 live. Also level-up→midnight, midnight→daylight, daylight→level-up pass. ShellCheck clean |
+| Screenshots | `projects/level-up/evidence/m1/` in the notes workspace |
+
+What changes live on `apply`: Sway (borders, titles, wallpaper), Waybar, Mako, Alacritty, btop and Thunar, in the same process. Fuzzel and swaylock pick it up the next time they open. GTK 4 is written but not checked yet (no GTK 4 app in M1).
+
+**Still on `develop` from the Hyprland edition:** `configs/hypr/`, `configs/alacritty/`, `configs/waybar/`, `configs/wofi/`, `configs/fastfetch/`, the old `install.sh`, `INSTALL.md`, `scripts/`, and a Hyprland `README.md`. M2 replaces the installer and most configs. Remove each old file in the branch that replaces it, not before.
 
 ### VM quick reference
 
+Snapshots: `clean-install` (fresh Fedora Server 45) and `m1-apps` (clean-install + the M1 packages only). The VM is shut off.
+
 ```bash
-tests/vm/vm.sh start            # boot and wait for SSH
-tests/vm/vm.sh ssh 'cmd'        # run as lvtest (sudo works without a password)
-tests/vm/vm.sh snap <name>      # snapshot
-tests/vm/vm.sh revert clean-install
+tests/vm/vm.sh revert clean-install   # fresh system (use this for installer tests)
+tests/vm/vm.sh start                  # boot and wait for SSH
+tests/vm/vm.sh ssh 'cmd'              # run as lvtest (sudo works without a password)
+tests/vm/vm.sh snap <name>            # snapshot (shut the VM down first, as for the others)
 tests/vm/vm.sh stop
-tests/vm/vm.sh view             # open the screen (needs a graphical session on the host)
+tests/vm/vm.sh view                   # open the screen (needs a graphical session on the host)
+tests/theme-manager/run-in-vm.sh      # Theme Manager tests, in the VM
 ```
 
 ## 3. Architectural decisions
@@ -64,13 +84,13 @@ tests/vm/vm.sh view             # open the screen (needs a graphical session on 
 - **Allowed exceptions:**
   - LazyVim (git clone; its plugins download from GitHub on first launch).
   - The Nerd Font *Symbols Only* font from the Nerd Fonts GitHub release, used as a fallback font only.
-  - An **optional** NVIDIA driver: the installer enables RPM Fusion only for that install, then disables it. The update path is still open (see section 5).
+  - An **optional** NVIDIA driver: the installer enables RPM Fusion only for that install, then disables it. The update path is still open (section 5).
 - **No Python** in anything we write. Bash for scripts. The settings app is GJS (GTK4 + libadwaita).
 - **Portable:**
   - No hard-coded user names or `/home/...` paths. Use `$HOME`, XDG variables (`${XDG_CONFIG_HOME:-$HOME/.config}`, etc.) and `$(id -un)`.
-  - A test must fail if `/home/` or a user name appears in shipped files.
+  - A test must fail if a home path or a user name appears in shipped files (M1's scan in `tests/theme-manager/run.sh` shows how; extend it to the new files).
   - Installs as a normal user with sudo; refuses to run as root.
-- **One-line install** (built in M2):
+- **One-line install:**
   ```bash
   curl -fsSL https://raw.githubusercontent.com/tech-drew/level-up/main/setup.sh | bash
   ```
@@ -83,110 +103,81 @@ tests/vm/vm.sh view             # open the screen (needs a graphical session on 
 - **GitFlow:** `feature/*` from `develop`, merged back with `git merge --no-ff` and pushed (no pull request needed). `release/*` → `main` only by a GitHub pull request the owner approves. Commit nothing directly to `main`.
 - **Conventional Commits:** `<type>(<scope>): <description>`, imperative mood, first line ≤ 72 characters. Types: feat, fix, docs, style, refactor, test, chore.
 - **Commit trailer:** end commit messages with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- **CHANGELOG.md:** keep the repo's existing style. Add an entry per merged feature.
+- **CHANGELOG.md:** keep the repo's existing style (`## date time - title`, then `### Added:` / `### Updated:` / `### Removed:`). Add an entry per merged feature.
 - **Versions:** the Sway edition is `v3.0.0` (alpha/beta tags along the way).
+- `git merge -F -` does not read stdin; write the merge message to a file and use `-F <file>`.
 
-### Unified Theme Manager (M1 design, approved)
+### Unified Theme Manager (built in M1) - what M2 must do with it
 
-- **Palette:**
-  - `themes/<name>/palette.conf`, plain `KEY=#rrggbb` lines, about 16 color roles (for example `bg`, `bg_alt`, `fg`, `fg_dim`, `accent`, `accent_alt`, `urgent`, `warn`, `ok`, `border_active`, `border_inactive`, plus `color0..color15` for terminals).
-  - Also `wallpaper=`, `font_mono=`, `font_ui=`, and `gtk_scheme=dark|light`.
-- **Templates:** one adapter per app under a theme-manager folder (for example `theme-manager/adapters/<app>/`). Each adapter has a template with `{{key}}` placeholders and a reload hook.
-- **Renderer:** bash + sed only. Output goes to `${XDG_CONFIG_HOME:-$HOME/.config}/level-up/theme/`. Apps **include** the generated file rather than copying colors:
-  - Sway `include`
-  - Waybar CSS `@import`
-  - Alacritty `general.import`
-  - Mako `include=`
-  - Fuzzel `include=`
-  - swaylock `-C` config
-  - btop `color_theme` file
-  - GTK3/GTK4 `gtk.css` `@define-color` + `gsettings set org.gnome.desktop.interface color-scheme`
-- **Command:** `level-up-theme apply <name>`. It renders into a temp folder, swaps it in atomically, then runs each reload hook:
-  - `swaymsg reload`
-  - Waybar `SIGUSR2`
-  - `makoctl reload`
-  - Alacritty reloads by itself
-  - btop and GTK: refresh as the apps allow
-  - No logout needed. Also `list` and `current`.
-- **Targets (8):** Sway, Waybar, Fuzzel, swaylock, Mako, GTK (Thunar), Alacritty, btop. Fastfetch, the screen-capture picker (Fuzzel) and the GJS settings app read the same palette later.
-- **Themes to ship:**
-  - **Level-Up:** from `configs/alacritty/alacritty-colors.toml`. Background `#1d1d20`, foreground `#dcdcdc`, purple accent `#7b5cff`, VS Code-style ANSI colors. Also match `configs/waybar/style.css`.
-  - One dark theme and one light theme.
-- **Fonts (match the old project):**
-  - Noto Sans Mono: terminal, bar, launcher.
-  - Noto Sans: UI and lock-screen clock.
-  - Font Awesome: bar icons. Fedora 45 ships **Font Awesome 7**, family "Font Awesome 7 Free".
-  - Nerd Font Symbols Only: fallback.
-  - Packages: `google-noto-sans-mono-fonts`, `google-noto-sans-fonts`, `fontawesome-7-free-fonts`.
-- **Tests:**
-  - Golden-file test per adapter.
-  - `sway -C` validates generated Sway config.
-  - Applying the same theme twice gives byte-identical output.
-  - ShellCheck clean.
-  - The hard-coded path scan.
+- **Contract:** `docs/theme-manager.md`. Generated files live in `${XDG_CONFIG_HOME:-$HOME/.config}/level-up/theme/`. Shipped themes in `themes/<name>/`; your own in `~/.config/level-up/themes/<name>/`.
+- **The installer must:**
+  - Add the one wiring line per app from the "Wiring an app" table (Sway `include`, Waybar `@import`, Fuzzel and Mako `include=`, swaylock `-C`, GTK 4 `@import`, Alacritty `import`, btop theme link + `color_theme`).
+  - Link `~/.local/bin/level-up-theme` to `theme-manager/bin/level-up-theme`.
+  - Install what the theme manager needs besides the apps and fonts: `dconf`, `gsettings-desktop-schemas`, `swaybg`, `mesa-dri-drivers`.
+  - Run `level-up-theme apply --no-reload level-up` as the user (nothing is running during install).
+- **Base configs must not set colors or fonts**, or they override the theme. Layout (gaps, sizes, padding, positions) stays in the base configs.
+- Waybar on Sway marks the current workspace with `.focused` (not Hyprland's `.active`).
+- Fastfetch, the screen-capture picker and the settings app read `~/.config/level-up/theme/palette.conf` as data (`key=value`, sorted). Parse it; don't `source` it.
+- GTK 3 uses two theme slots, `Level-Up-A`/`Level-Up-B`, switched on each apply (D-012). Files are swapped in one by one, not as a folder (D-011).
 
-### Other settled choices (used in later milestones)
+### Fedora 45 package facts (from M1, in the VM)
+
+- Versions: sway 1.12, waybar 0.16.0, fuzzel 1.15.0, mako 1.11.0, swaylock 1.8.6, Thunar 4.20.10, alacritty 0.17.0, btop 1.4.7, fontawesome-7-free-fonts 7.3.1. Full list in the notes workspace `INVENTORY.md`.
+- M1 installed with `--setopt=install_weak_deps=False` and an explicit package list; all 8 apps worked. Decide explicitly whether the installer pulls weak dependencies, and check every package name with `dnf info` in the VM before using it (for example `greetd`, `tuigreet`, `zsh-autosuggestions`, `zsh-syntax-highlighting`).
+- Over SSH, `sway -C` needs `WLR_BACKENDS=headless WLR_RENDERER=pixman` (Sway 1.12 opens a seat first).
+- A headless Sway for automated checks: `systemd-run --user` with `WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1`, `grim` for screenshots (see `tests/theme-manager/live.sh`).
+
+### Other settled choices (M2 and later)
 
 - **Login:** greetd + tuigreet.
 - **Launcher:** Fuzzel.
 - **Notifications:** Mako, with low-battery alerts.
 - **Polkit agent:** lxqt-policykit.
 - **Lock and idle:** swaylock + swayidle.
-- **Wallpaper:** swaybg.
+- **Wallpaper:** swaybg (Sway's `output * bg`, set by the theme).
 - **Displays:** kanshi for profiles. Duplicate mode uses `wl-mirror` (Sway can't mirror natively).
-- **Default apps:**
-  - Firefox (default browser)
-  - Thunar
-  - Mousepad
-  - gnome-calculator
-  - gnome-calendar
-  - mediawriter
-  - VLC, GIMP, OBS
-  - LibreOffice
-- **Terminal tools:**
-  - Alacritty, which opens with a themed Fastfetch
-  - Zsh with autosuggestions and syntax highlighting
-  - Tmux
-  - Neovim + LazyVim
-  - btop
-  - wl-clipboard
-- **Screen capture** (Zoom must be able to share one chosen screen):
-  - Packages: `xdg-desktop-portal` + `xdg-desktop-portal-wlr` + `xdg-desktop-portal-gtk` + PipeWire/WirePlumber.
-  - A `portals.conf` (wlr handles ScreenCast and Screenshot).
-  - Sway startup exports `WAYLAND_DISPLAY`, `XDG_CURRENT_DESKTOP=sway` and `SWAYSOCK` to D-Bus/systemd.
-  - A Fuzzel output chooser.
-  - Zoom's desktop app is unconfirmed on wlroots; the Firefox web client is the fallback.
+- **Default apps:** Firefox (default browser), Thunar, Mousepad, gnome-calculator, gnome-calendar, mediawriter, VLC, GIMP, OBS, LibreOffice.
+- **Terminal tools:** Alacritty, which opens with a themed Fastfetch; Zsh with autosuggestions and syntax highlighting; Tmux; Neovim + LazyVim; btop; wl-clipboard.
+- **Screen capture** (M3; Zoom must be able to share one chosen screen): `xdg-desktop-portal` + `xdg-desktop-portal-wlr` + `xdg-desktop-portal-gtk` + PipeWire/WirePlumber, a `portals.conf`, Sway startup exports `WAYLAND_DISPLAY`, `XDG_CURRENT_DESKTOP=sway` and `SWAYSOCK` to D-Bus/systemd, a Fuzzel output chooser. Zoom's desktop app is unconfirmed on wlroots; the Firefox web client is the fallback.
 - **Backups:** restic for `/home` + `/etc` on a systemd timer.
 - **Updates:** `dnf5-plugin-automatic` with a toggle.
-- **Settings app:** GJS GTK4/libadwaita. Covers power profiles, keybindings, and displays (duplicate/extend/rotate/workspace per monitor, drag-to-arrange like Windows).
+- **Settings app:** GJS GTK4/libadwaita. Power profiles, keybindings, displays (duplicate/extend/rotate/workspace per monitor, drag-to-arrange like Windows).
 - **Keybindings:** port the Hyprland binds in `configs/hypr/keybindings.conf` where Sway has an equivalent. The scratchpad replaces the special workspace. Drop the virt-manager bind.
 
-## 4. Exact next step - start M1
+## 4. Exact next step - start M2
 
-1. `git -C github/level-up switch -c feature/theme-manager develop`
-2. Read `configs/alacritty/alacritty-colors.toml`, `configs/waybar/style.css`, `configs/wofi/style.css` and `configs/hypr/looknfeel.conf` to define the Level-Up palette roles.
-3. Write a short design note first (`docs/theme-manager.md`): palette keys, adapter layout, output paths, reload hooks, CLI. Then build:
-   - palette format and the 3 themes
-   - renderer and the `level-up-theme` CLI
-   - the 8 adapters
-   - tests (`tests/theme-manager/`, plain bash, no frameworks needing Python)
-4. **Test in the VM:**
-   - `vm.sh revert clean-install`, `vm.sh start`.
-   - Install only the packages M1 needs with `sudo dnf install` over SSH: sway, waybar, fuzzel, mako, swaylock, Thunar, alacritty, btop, the fonts, grim.
-   - Then `vm.sh snap m1-apps` so later tests start there.
-   - Run Sway headless for automated checks: `WLR_BACKENDS=headless WLR_RENDERER=pixman sway` over SSH, with `grim` for screenshots.
-   - For a real-screen check, use a test-only tty1 autologin for `lvtest` inside the VM.
-5. **Done when:**
-   - All tests pass.
-   - One `level-up-theme apply <name>` visibly changes all 8 targets in the VM with no logout (before/after screenshots).
-   - ShellCheck clean, no hard-coded paths.
-   - Docs written.
-   - Merged into `develop` with a CHANGELOG entry.
-6. **Agents:** M1 is the shared contract, so build its core yourself (Opus). Optional: a Haiku agent for bulk checks (package names, lint). Phase 2 agents (Sonnet, one worktree and feature branch each) start only after M1 is merged.
+**Scope (PLAN.md M2):** the one-line installer and the base desktop: Sway with keybindings, Alacritty + Fastfetch, Zsh, Tmux, Neovim + LazyVim, btop, fonts. Everything themed through the Theme Manager.
+
+1. Check the git state matches section 1.
+2. Ask the owner to settle the NVIDIA update path (section 5) before writing the NVIDIA part. The rest can go ahead meanwhile.
+3. `git -C github/level-up switch -c feature/installer develop`
+4. Write a short design note first (`docs/installer.md`): what `setup.sh` checks, the module list and what each installs or writes, how re-runs stay idempotent, logs, `LEVEL_UP_REF`, how to test. Then build:
+   - `setup.sh`: checks Fedora Server 45 (`/etc/os-release`), refuses root, asks for sudo once, installs git, clones or updates `${XDG_DATA_HOME:-$HOME/.local/share}/level-up` at `LEVEL_UP_REF`, runs `install.sh`.
+   - `install.sh` and its modules (`packages`, `fonts`, `login`, `desktop`, `theme`, `apps` per PLAN.md; the NVIDIA option). Each module safe to re-run; logs in `~/.local/state/level-up/`.
+   - Base configs, each with its theme wiring line and no colors or fonts: Sway (keybindings ported), a basic Waybar (full modules are M3), Alacritty (opens with Fastfetch), Fastfetch (colors from `palette.conf`), Zsh, Tmux, Neovim + LazyVim, btop, Mako and Fuzzel wiring.
+   - greetd + tuigreet starting Sway.
+   - Fonts: Noto Sans Mono, Noto Sans, Font Awesome 7 (native), Nerd Font Symbols Only (GitHub release; check its checksum).
+   - Remove the Hyprland files this branch replaces.
+   - Tests in `tests/installer/` (plain bash), including the home-path and user-name scan over all new files.
+5. **Test in the VM only:**
+   - `vm.sh revert clean-install` (not `m1-apps`: the installer must install everything itself).
+   - The real one-liner fetches from GitHub. To test unpushed work, let `setup.sh` take a repository override (for example `LEVEL_UP_REPO`) and point it at a `git bundle` copied into the VM. After the merge, run the real one-liner with `LEVEL_UP_REF=develop`.
+   - Check: the VM boots to tuigreet and logs into themed Sway (`vm.sh view` or `virsh screenshot`); `dnf repolist` shows only Fedora repos; a second run changes nothing; ShellCheck clean; it also works for a second, differently named test user.
+   - When done, shut down and `vm.sh snap m2-desktop`.
+6. **Done when (PLAN.md M2):**
+   - From `clean-install`, the one-liner runs as a user that is **not** the developer and lands in themed Sway.
+   - `dnf repolist` shows only Fedora repos.
+   - A second run changes nothing.
+   - ShellCheck clean, no hard-coded paths or user names.
+   - Docs written, CHANGELOG entry added, `feature/installer` merged into `develop` with `--no-ff` and pushed.
+7. **Agents (PLAN.md section 5):** the other Phase 2 parts (Waybar modules + Fuzzel; the GJS settings app; maintenance; Mako, polkit, swaylock/swayidle, Thunar actions and screen capture) may run as Sonnet agents, each in its own worktree and feature branch. They build on M2's base configs, so start them once those exist. One committer reviews and merges.
 
 ## 5. Open items
 
-- **NVIDIA updates (settle by M2):** with RPM Fusion disabled after install, the driver never updates, and a later kernel can break it (black screen). Options: keep only the narrow `rpmfusion-nonfree-nvidia-driver` repo enabled, or have Level-Up's update path enable it just for the run. It can't be tested in the VM (no NVIDIA GPU).
-- **Real-hardware only (report as unverified):** brightness, battery alerts, power profiles, real multi-monitor, NVIDIA/nouveau, Zoom desktop app screen sharing. The owner will test these.
+- **NVIDIA updates (settle in M2):** with RPM Fusion disabled after install, the driver never updates, and a later kernel can break it (black screen). Options: keep only the narrow `rpmfusion-nonfree-nvidia-driver` repo enabled, or have Level-Up's update path enable it just for the run. It can't be tested in the VM (no NVIDIA GPU).
+- **Real hardware only (report as unverified):** brightness, battery alerts, power profiles, real multi-monitor (also the theme's wallpaper on several outputs), HiDPI, NVIDIA/nouveau, Zoom desktop app screen sharing. The owner will test these.
+- **GTK 4 theming** is written but unchecked. Check it when the first GTK 4 app arrives (gnome-calculator or gnome-calendar).
+- **CHANGELOG.md** has no entry for the M0 test VM. Add one with the M2 entry if the owner wants it.
 - **Open GitHub issues** (#8, #12, #16, #20, #29, #39, #42, #44): don't close or comment without the owner's OK. #42 (Ansible) is declined for now; the installer is bash.
 - **Session filing:** in the notes workspace, file each finished task per its `CLAUDE.md` (journal entry, plus CHANGELOG, DECISIONS, INVENTORY, ACCOMPLISHMENTS and memory as they apply), and update `projects/level-up/PLAN.md` milestone status.
+- **Context limit:** at about 180k tokens, stop and refresh this file as the notes workspace's `CLAUDE.md` describes.
