@@ -25,7 +25,7 @@ What the Level-Up desktop has on top of Sway itself: the bar, menus, notificatio
 
 - Colors come from the theme only (`waybar.css`): the bar, the open eye, and the warning and critical states. The base `style.css` adds padding and dims muted or offline modules.
 - Brightness is a small custom module (`brightnessctl`) because Waybar's own one shows "0 %" on computers without a backlight. The brightness keys refresh it at once.
-- Power profiles come with the settings app (milestone M4).
+- Power modes (Power saver, Balanced, Performance) are in Level-Up Settings, Super+I > Power ([settings-app.md](settings-app.md)).
 
 ## Fuzzel menus
 
@@ -47,7 +47,7 @@ What the Level-Up desktop has on top of Sway itself: the bar, menus, notificatio
 
 ## Lock and idle
 
-`swayidle` reads `~/.config/swayidle/config`:
+`swayidle` reads `~/.config/level-up/settings/swayidle.conf`, which Level-Up Settings writes (Super+I > Power, "Lock and screen"). The defaults:
 
 | When | What |
 |---|---|
@@ -55,7 +55,7 @@ What the Level-Up desktop has on top of Sway itself: the bar, menus, notificatio
 | 10 minutes idle | screens off; on again at the first key or mouse move |
 | before the computer sleeps (lid, Suspend) and on `loginctl lock-session` | lock |
 
-A full-screen window (a video, slides, a call) keeps the screen awake, and so does the eye in Waybar. Change the times in that file (the settings app will do it in M4), then log out and in.
+A full-screen window (a video, slides, a call) keeps the screen awake, and so does the eye in Waybar. Change the times in the settings app: it rewrites the file and restarts swayidle at once.
 
 ## Thunar
 

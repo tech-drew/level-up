@@ -21,6 +21,7 @@ Level-Up is fully functional and used as my daily driver, meeting my personal ne
 
 - Screen sharing works with web calls in Firefox (including Zoom's web client) and OBS, tested in a virtual machine with two screens. Zoom's desktop app is not tested yet ([docs/screen-sharing.md](docs/screen-sharing.md)).
 - Real hardware (laptop brightness, battery alerts, Bluetooth, Wi-Fi, suspend, several monitors, NVIDIA) is not fully tested yet. The optional NVIDIA driver install is not tested on a real NVIDIA card.
+- Power modes (Level-Up Settings) were tested only in a virtual machine, where the computer offers no power controls; their effect on a real laptop is not checked yet.
 
 Overall, the system is stable, reliable, and suitable for everyday use.
 
@@ -153,6 +154,7 @@ Optional guides and resources are available in the [docs](docs/) folder, includi
 - [Installer](docs/installer.md) – How the one-line install works.
 - [Keybindings](docs/keybindings.md) – All the keys.
 - [Desktop](docs/desktop.md) – The bar, menus, notifications, lock, screenshots and screen sharing.
+- [Settings](docs/settings-app.md) – Level-Up Settings (Super+I): displays, keyboard shortcuts, power.
 - [Screen Sharing](docs/screen-sharing.md) – Zoom, web calls and OBS.
 - [Theme Manager](docs/theme-manager.md) – How themes work.
 - [Post-Install Resources](docs/post-install-resources.md) – Optional tools, drivers, and tweaks.

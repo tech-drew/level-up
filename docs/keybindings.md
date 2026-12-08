@@ -13,6 +13,7 @@
 | Super + K | Text editor (Mousepad) |
 | Super + Esc | btop (like a task manager) |
 | Super + Tab | Window switcher: every open window, pick one to go to it |
+| Super + I | Level-Up Settings: displays, keyboard shortcuts, power |
 | Print | Screenshot of the screen that has focus (saved in Pictures/Screenshots and copied) |
 | Super + Shift + S | Screenshot of an area you drag (saved and copied) |
 
@@ -69,7 +70,9 @@ Waybar's buttons and what they open: [desktop.md](desktop.md).
 
 ## Changing a key
 
-Add your own keys in a new file in `~/.config/sway/config.d/`, for example `~/.config/sway/config.d/my-keys.conf`:
+The easy way: Super + I, Keyboard. Click a shortcut and press the new keys; a key that is taken can be swapped, and Reset puts Level-Up's keys back ([settings-app.md](settings-app.md)). The app writes your changes to `~/.config/level-up/settings/sway-keys.conf`.
+
+By hand: add your own keys in a new file in `~/.config/sway/config.d/`, for example `~/.config/sway/config.d/my-keys.conf`:
 
 ```text
 bindsym $mod+g exec gimp
