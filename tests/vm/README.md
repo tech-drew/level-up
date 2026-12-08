@@ -21,6 +21,8 @@ tests/vm/vm.sh ssh
 - `create` installs Fedora Server unattended (about 10-20 minutes), then takes the snapshot `clean-install`.
 - `revert clean-install` puts the VM back to a fresh install in seconds. Use it before every install test.
 - `snap <name>` / `snaps` take and list snapshots. `view` opens the screen (the VM has two virtual displays).
+- `tests/vm/session.sh` drives a desktop session from here: `login <user>` types at the login screen, `run <user> <command>` runs a command inside the Sway session, `shot` and `vmshot` take screenshots, `keys` and `type` press keys, `unlock` and `password` type a fresh random password. See its header.
+- The second virtual display only shows up in Sway when a viewer is attached, or with the kernel setting `video=Virtual-2:1280x800@60e` (`tests/desktop/vm-desktop.sh` adds it).
 
 ## What the VM is
 

@@ -1,104 +1,95 @@
-# Desktop (M3 design note)
+# Desktop
 
-What M3 adds on top of the M2 base desktop: a fuller Waybar, Fuzzel menus, notifications with low-battery alerts, a polkit agent, lock and idle, Thunar actions, and screen sharing. Everything is a native Fedora package, follows the theme, and is installed by the `desktop` and `packages` modules with the usual rules (re-run safe, user edits kept).
+What the Level-Up desktop has on top of Sway itself: the bar, menus, notifications and low-battery alerts, password prompts, lock and idle, Thunar actions, screenshots and screen sharing. Everything is a Fedora package or a small bash script in `bin/`, follows the theme, and is installed by the `packages`, `desktop` and `apps` modules ([installer.md](installer.md)). Keys: [keybindings.md](keybindings.md).
 
 ## Waybar
 
 ```text
-[launcher][1 2 3][mode][scratchpad]      [ clock ]      [idle][audio][network][bluetooth][cpu][memory][brightness][battery][tray][power]
+[apps][1 2 3][mode][scratchpad]      [ clock ]      [eye][volume][network][Bluetooth][CPU][memory][brightness][battery][tray][power]
 ```
 
 | Module | Shows | Click |
 |---|---|---|
-| `custom/launcher` | grid icon | Fuzzel (apps) |
-| `sway/workspaces`, `sway/mode`, `sway/scratchpad` | as in M2 | |
-| `clock` | day, date, time; calendar tooltip | GNOME Calendar |
-| `idle_inhibitor` | eye icon: on = the screen never locks by itself | toggle |
-| `pulseaudio` | volume, muted state | PulseAudio Volume Control (`pavucontrol`); right-click mutes; scroll changes the volume |
-| `network` | Wi-Fi name and strength, or wired, or offline | `nmtui` in Alacritty |
-| `bluetooth` | on/off, connected device. Hidden when the machine has no Bluetooth | Blueman |
-| `cpu`, `memory` | percent used | btop |
-| `backlight` | brightness. Hidden without a backlight (desktops, the VM) | scroll changes it |
-| `battery` | charge and state; turns warning at 20 %, critical at 10 %. Hidden without a battery | |
-| `tray` | app icons (Blueman, OBS, ...) | |
-| `custom/power` | power icon | power menu |
+| Apps (grid icon) | | Fuzzel (apps) |
+| Workspaces, mode, scratchpad | as before | |
+| Clock | day, date, time; calendar tooltip | GNOME Calendar |
+| Eye (idle inhibitor) | open eye: the screen never locks by itself | toggle |
+| Volume | volume, or "muted" | Volume Control (`pavucontrol`); right-click mutes; scroll changes the volume |
+| Network | Wi-Fi name, "wired", or "offline" | `nmtui` in Alacritty (connect to Wi-Fi, edit connections) |
+| Bluetooth | on, off or the connected device. Hidden when the computer has no Bluetooth | Blueman |
+| CPU, memory | percent used | btop |
+| Brightness | screen brightness. Hidden without a backlight (desktops, the test VM) | scroll changes it |
+| Battery | charge; warning color at 20 %, critical at 10 %. Hidden without a battery | |
+| Tray | app icons (OBS, Blueman, ...) | |
+| Power | | power menu |
 
-Colors come from the theme only. New theme rules (in `waybar.css.tmpl`): the idle inhibitor when on, and the warning and critical states. The base `style.css` only adds padding and dims muted or offline modules with `opacity`.
-
-Power profiles go in the bar with the settings app (M4), which brings `power-profiles-daemon`.
+- Colors come from the theme only (`waybar.css`): the bar, the open eye, and the warning and critical states. The base `style.css` adds padding and dims muted or offline modules.
+- Brightness is a small custom module (`brightnessctl`) because Waybar's own one shows "0 %" on computers without a backlight. The brightness keys refresh it at once.
+- Power profiles come with the settings app (milestone M4).
 
 ## Fuzzel menus
 
-All themed through the Fuzzel config (`fuzzel --dmenu`). Small bash scripts in `bin/`, linked into `~/.local/bin`:
-
-| Script | Key | What |
+| Command | Key | What |
 |---|---|---|
-| Fuzzel itself | Super+S | apps (as in M2) |
-| `level-up-power-menu` | Super+X, Waybar power icon | Lock, Log out, Suspend, Restart, Shut down. Restart and Shut down use `systemctl` (no password for the user at the machine) |
-| `level-up-windows` | Super+Tab | every open window on every workspace; pick one to jump to it |
-| `level-up-screen-chooser` | (the screen-share picker) | see Screen sharing |
+| Fuzzel | Super+S, Waybar's grid | apps |
+| `level-up-power-menu` | Super+X, Waybar's power icon | Lock, Log out, Suspend, Restart, Shut down |
+| `level-up-windows` | Super+Tab | every open window on every workspace (and the scratchpad); pick one to go to it |
+| `level-up-screen-chooser` | (asked by apps) | which screen to share; see below |
 
 ## Notifications and low battery
 
-- Mako as in M2. Critical notifications stay until dismissed. Super+N dismisses the newest, Super+Shift+N brings the last one back.
-- `level-up-battery-watch`, started by Sway, checks every 60 seconds while the battery discharges: a notice at 20 %, a critical notice at 10 %, and "plug in now" at 5 %. Each one once per discharge; plugging in resets them. No battery, no notices. It reads `/sys/class/power_supply` only (no extra package) and stops when Sway stops. `LU_POWER_SUPPLY_ROOT` points it at a fake folder for tests.
+- Mako shows notifications at the top right. Critical ones stay until you close them. Super+N closes the newest, Super+Shift+N brings the last one back.
+- `level-up-battery-watch` (started by Sway) checks the battery every minute while it discharges: "Battery low" at 20 %, "Battery very low" at 10 % and "Battery almost empty" at 5 % (both critical). Each one shows once per discharge and replaces the one before; plugging in closes it. Batteries of mice and keyboards are left out. No battery, no alerts.
 
-## Polkit (password prompts for admin actions)
+## Password prompts (polkit)
 
-- `mate-polkit`, started by Sway. **Changed from the plan's `lxqt-policykit` (D-019):** mate-polkit is GTK 3, so its prompt follows the Level-Up GTK theme like Thunar; lxqt-policykit is Qt and would look different. It also needs 2 packages instead of 6. `polkit-gnome` is no longer in Fedora 45.
-- Used by: Fedora Media Writer (writing a USB drive), Thunar (mounting some drives), Blueman, `pkexec`.
+`mate-polkit` asks for your password when an app needs admin rights: Fedora Media Writer writing a USB stick, Thunar mounting some drives, Blueman, `pkexec`. It is GTK 3, so it follows the theme (D-019; Fedora 45 no longer has `polkit-gnome`, and `lxqt-policykit` is Qt).
 
 ## Lock and idle
 
-- `swayidle` with `~/.config/swayidle/config` (the settings app will edit the times in M4):
-  - 5 minutes idle: lock (themed swaylock, as Super+L).
-  - 10 minutes idle: screens off, back on at the first key or mouse move.
-  - Before suspend (and on `loginctl lock-session`): lock.
-- A full-screen window (a video, a presentation, a call) keeps the screen awake (`inhibit_idle fullscreen`). The Waybar eye does the same by hand.
+`swayidle` reads `~/.config/swayidle/config`:
+
+| When | What |
+|---|---|
+| 5 minutes idle | lock (swaylock, themed, as Super+L) |
+| 10 minutes idle | screens off; on again at the first key or mouse move |
+| before the computer sleeps (lid, Suspend) and on `loginctl lock-session` | lock |
+
+A full-screen window (a video, slides, a call) keeps the screen awake, and so does the eye in Waybar. Change the times in that file (the settings app will do it in M4), then log out and in.
 
 ## Thunar
 
-- Custom actions (`~/.config/Thunar/uca.xml`): **Open Terminal Here** (Alacritty in that folder) and **Edit as Text** (Mousepad).
-- Archives: `thunar-archive-plugin` + `file-roller` (right-click: Extract here, Compress).
-- Thumbnails: `tumbler` (already there) + `ffmpegthumbnailer` for videos.
-- Phones and cameras: `gvfs-mtp`.
+- Right-click: **Open Terminal Here** (Alacritty in that folder) and **Edit as Text** (Mousepad). Change or add actions in Thunar: Edit > Configure custom actions (they are in `~/.config/Thunar/uca.xml`).
+- Archives: right-click **Extract Here** or **Create Archive** (`thunar-archive-plugin` with File Roller).
+- Thumbnails for pictures and videos (`tumbler`, `ffmpegthumbnailer`); phones and cameras (`gvfs-mtp`).
 
 ## Screenshots
 
 | Key | What |
 |---|---|
-| Print | the screen under the mouse, saved and copied |
-| Super+Shift+S | an area you drag, saved and copied (M2 only copied it) |
+| Print | the screen that has focus |
+| Super+Shift+S | an area you drag (Esc cancels) |
 
-`level-up-screenshot` saves to `~/Pictures/Screenshots/` (the user's Pictures folder from `xdg-user-dirs`) and shows a notification.
+`level-up-screenshot` saves `Screenshot_<date>_<time>.png` in `Screenshots` in your Pictures folder, copies it to the clipboard and shows a notification.
 
-## Screen sharing (Zoom, Firefox, OBS)
+## Screen sharing
+
+How to share a screen in Zoom, a web call or OBS: [screen-sharing.md](screen-sharing.md). How it works:
 
 ```text
-app (Firefox, OBS, Zoom) --D-Bus--> xdg-desktop-portal --> xdg-desktop-portal-wlr --> PipeWire stream
-                                                                  |
-                                                                  v
-                                                  level-up-screen-chooser (Fuzzel: which screen?)
+app (Firefox, OBS, Zoom) --D-Bus--> xdg-desktop-portal --> xdg-desktop-portal-wlr --> PipeWire video
+                                                                   |
+                                                                   v
+                                                   level-up-screen-chooser (Fuzzel)
 ```
 
-- Packages: `xdg-desktop-portal` (already there), `xdg-desktop-portal-wlr`, `xdg-desktop-portal-gtk` (file dialogs and the rest), PipeWire and WirePlumber (M2).
-- Which portal does what: Fedora's `sway` package already ships `/usr/share/xdg-desktop-portal/sway-portals.conf` (wlr for ScreenCast and Screenshot, gtk for the rest). Level-Up uses it as is; `level-up-session` sets `XDG_CURRENT_DESKTOP=sway` so it is picked, and Sway already exports the session's environment to D-Bus and systemd (M2).
-- `~/.config/xdg-desktop-portal-wlr/config`: `chooser_type=dmenu`, `chooser_cmd=~/.local/bin/level-up-screen-chooser`. xdpw sends the list of screens (and windows); the script shows each screen as "Screen 1 (left): Virtual-1, 1920x1080" in Fuzzel and prints the original line of the one picked. Esc cancels the share.
-- The full-screen rule above also keeps the screen awake during a full-screen call.
+- Packages: `xdg-desktop-portal`, `xdg-desktop-portal-wlr` (screens), `xdg-desktop-portal-gtk` (file dialogs and the rest), PipeWire and WirePlumber.
+- Which portal does what: Fedora's `sway` package ships `/usr/share/xdg-desktop-portal/sway-portals.conf` (wlr for screen sharing and screenshots, gtk for the rest). Level-Up uses it as it is; `level-up-session` sets `XDG_CURRENT_DESKTOP=sway` so it is the one read.
+- The portals only start inside systemd's `graphical-session.target`. Sway shares its environment with systemd and D-Bus, then starts `~/.config/systemd/user/level-up-session.target`, which holds that target up; `level-up-session` stops both when Sway ends (D-020). Fedora's `sway-systemd` package does the same, but adds four Python packages and a background service.
+- `~/.config/xdg-desktop-portal-wlr/config` makes the portal ask `level-up-screen-chooser`. It lists the screens first, numbered from left to right with their place, size and make ("Screen 1 (left): eDP-1, 1920x1200"), then single windows. Esc cancels the share. Sharing is limited to 30 frames a second, which is what video calls use.
 
-## Tests
+## Tested
 
-- `tests/installer/run.sh` (unit, in the VM): new scripts pass ShellCheck; the battery watcher against a fake battery (thresholds, once each, reset on charge); the screen chooser's labels and its answer with a fake `swaymsg`; the power menu's commands (dry run); the Waybar config is valid JSON and every module in a `modules-*` list has its settings; `uca.xml` is well-formed; the swayidle config locks with the theme; package names.
-- `tests/desktop/vm-desktop.sh` (live, in the VM with two screens): logs in through tuigreet, then checks:
-  - Waybar runs with the new modules; screenshots.
-  - The power menu and window switcher open in Fuzzel.
-  - A fake battery at 15 % gives a Mako notice; at 8 % a critical one.
-  - swayidle runs; `loginctl lock-session` starts swaylock; typing the password unlocks.
-  - The polkit agent runs, and Fedora Media Writer writing to a virtual USB stick shows its password prompt.
-  - Firefox: a test page calls `getDisplayMedia()`, the chooser picks the **second** screen, and the page reads the shared picture: size and color match that screen, not the first.
-  - OBS: a "Screen Capture (PipeWire)" source on the second screen records; a frame from the recording matches the second screen.
-- The test VM's second virtual screen only lights up with no viewer attached when the kernel is told to (`video=Virtual-2:e`); the live test sets that in the VM. It changes nothing Level-Up ships.
+In the test VM with two screens (`tests/desktop/vm-desktop.sh`, see [tests/desktop/README.md](../tests/desktop/README.md)): the session services run, both menus open, a fake battery gives both alerts, the screen locks and unlocks, Print saves and copies, Firefox and OBS each capture the chosen screen of two (right size and picture), and Fedora Media Writer asks for the password through polkit and then writes a virtual USB stick. Unit tests for the scripts and configs are in `tests/installer/run.sh`.
 
-## Not checkable in the VM (real hardware, reported as unverified)
-
-Battery alerts on a real battery, brightness keys and the backlight module, Bluetooth devices, Wi-Fi, suspend and lid close, Zoom's desktop app.
+Not checked in the VM (needs real hardware): a real battery, brightness keys and the brightness module, Bluetooth devices, Wi-Fi, suspend and the lid, and Zoom's desktop app.

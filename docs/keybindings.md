@@ -12,7 +12,9 @@
 | Super + E | Files (Thunar) |
 | Super + K | Text editor (Mousepad) |
 | Super + Esc | btop (like a task manager) |
-| Super + Shift + S | Screenshot of an area, copied to the clipboard |
+| Super + Tab | Window switcher: every open window, pick one to go to it |
+| Print | Screenshot of the screen that has focus (saved in Pictures/Screenshots and copied) |
+| Super + Shift + S | Screenshot of an area you drag (saved and copied) |
 
 ## Windows
 
@@ -43,7 +45,10 @@
 | Keys | Does |
 |---|---|
 | Super + L | Lock the screen |
+| Super + X | Power menu: Lock, Log out, Suspend, Restart, Shut down |
 | Super + Q | Log out (asks first) |
+| Super + N | Close the newest notification |
+| Super + Shift + N | Bring back the last notification |
 | Super + Shift + C | Reload Sway's config |
 
 ## Edit the configs
@@ -60,12 +65,14 @@
 
 Volume up, down, mute and mic mute (`wpctl`), screen brightness (`brightnessctl`), and play, pause, next and previous (`playerctl`). They also work on the lock screen.
 
+Waybar's buttons and what they open: [desktop.md](desktop.md).
+
 ## Changing a key
 
 Add your own keys in a new file in `~/.config/sway/config.d/`, for example `~/.config/sway/config.d/my-keys.conf`:
 
 ```text
-bindsym $mod+n exec nautilus
+bindsym $mod+g exec gimp
 ```
 
 Then press Super + Shift + C. Files in `config.d/` are read last and are never touched by Level-Up updates. To change a Level-Up key, use `unbindsym` first, then bind it again.
@@ -78,3 +85,4 @@ Then press Super + Shift + C. Files in `config.d/` are read last and are never t
 - The special workspace is now Sway's scratchpad (Super + D).
 - Super + Q asks before logging out.
 - New: Super + Enter, Super + Shift + F, Super + R, Super + Shift + C, workspaces 5 to 10.
+- New in the Sway edition's desktop (M3): Super + X (power menu, like Windows), Super + Tab (window switcher), Print, Super + N and Super + Shift + N. Super + Shift + S now also saves the screenshot.

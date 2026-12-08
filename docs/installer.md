@@ -55,12 +55,12 @@ The whole script is inside one function that is called on the last line, so a do
 
 | Module | Installs or changes |
 |---|---|
-| `packages` | The desktop's Fedora packages: Sway, Waybar, Fuzzel, Mako, swaylock, Alacritty, Fastfetch, Zsh and its two plugins, Tmux, Neovim and LazyVim's tools, btop, audio (PipeWire), screenshots (grim, slurp), Xwayland, and what the Theme Manager needs (`dconf`, `gsettings-desktop-schemas`, `swaybg`, `mesa-dri-drivers`). |
+| `packages` | The desktop's Fedora packages: Sway, Waybar, Fuzzel, Mako, swaylock and swayidle, Alacritty, Fastfetch, Zsh and its two plugins, Tmux, Neovim and LazyVim's tools, btop, audio (PipeWire), screenshots (grim, slurp), Xwayland, what the Theme Manager needs (`dconf`, `gsettings-desktop-schemas`, `swaybg`, `mesa-dri-drivers`), the password prompt (`mate-polkit`), screen sharing (`xdg-desktop-portal`, `-wlr`, `-gtk`), and what Waybar's buttons open (`pavucontrol`, `NetworkManager-tui`, `blueman`). |
 | `fonts` | Noto Sans Mono, Noto Sans, Font Awesome 7 (Fedora packages). The Nerd Font *Symbols Only* font from its GitHub release, checked against a pinned SHA-256, into `~/.local/share/fonts/level-up/`. It is a fallback for icons only. |
 | `login` | greetd + tuigreet as the login screen (`/etc/greetd/config.toml`), the session starter `/usr/local/bin/level-up-session`, greetd enabled, and boot to `graphical.target`. |
-| `desktop` | The base configs (table below), Zsh as your login shell, LazyVim, and `level-up-fastfetch` in `~/.local/bin`. |
+| `desktop` | The base configs (table below), Zsh as your login shell, LazyVim, and the Level-Up commands in `~/.local/bin`: `level-up-fastfetch`, `level-up-power-menu`, `level-up-windows`, `level-up-screen-chooser`, `level-up-battery-watch`, `level-up-screenshot` ([desktop.md](desktop.md)). |
 | `theme` | Links `~/.local/bin/level-up-theme`, wires btop, unpacks the Level-Up icon theme, and applies the theme (the current one on a re-run, `level-up` the first time). |
-| `apps` | Firefox, Thunar, Mousepad, GNOME Calculator, GNOME Calendar, Fedora Media Writer, VLC, GIMP, OBS Studio, LibreOffice (Writer, Calc, Impress). |
+| `apps` | Firefox, Thunar (with archives, video thumbnails and phones: `thunar-archive-plugin`, `file-roller`, `ffmpegthumbnailer`, `gvfs-mtp`), Mousepad, GNOME Calculator, GNOME Calendar, Fedora Media Writer, VLC, GIMP, OBS Studio, LibreOffice (Writer, Calc, Impress). |
 | `nvidia` | Only with an NVIDIA graphics card, and only if you say yes: NVIDIA's own driver from RPM Fusion's NVIDIA driver repository, which stays on for updates. Not tested on real hardware yet. See "NVIDIA" below. |
 
 ### Base configs
@@ -77,9 +77,13 @@ Every config sets layout only (sizes, gaps, padding, positions, keys). Colors an
 | `~/.config/gtk-4.0/gtk.css` | `@import url("../level-up/theme/gtk4.css");` |
 | `~/.config/btop/btop.conf` | `color_theme = "level-up"` (one line kept in your file) and the theme link |
 | swaylock (lock key in `keybindings.conf`) | `swaylock -f -C ~/.config/level-up/theme/swaylock.conf` |
+| `~/.config/swayidle/config` (lock and idle) | the same swaylock command |
 | `~/.config/fastfetch/config.jsonc` | none: `level-up-fastfetch` reads the colors from `~/.config/level-up/theme/palette.conf` |
 | `~/.zshrc`, `~/.config/tmux/tmux.conf` | none: they use the terminal's 16 colors, which the theme sets |
 | `~/.config/nvim` | LazyVim starter (cloned). Its plugins download on first launch. |
+| `~/.config/xdg-desktop-portal-wlr/config` | none: it names the screen-share picker |
+| `~/.config/Thunar/uca.xml` | none: Thunar's right-click actions |
+| `~/.config/systemd/user/level-up-session.target` | none: tells systemd the desktop runs (the portals need it) |
 
 Your own additions go where an update never touches them:
 
@@ -113,7 +117,7 @@ System files (`/etc/greetd/config.toml`, `/usr/local/bin/level-up-session`) are 
 ## Login
 
 - greetd runs tuigreet on tty1. tuigreet shows the time, remembers the last user name, and starts `level-up-session`.
-- `level-up-session` sets `XDG_CURRENT_DESKTOP=sway`, `XDG_SESSION_TYPE=wayland` and adds `~/.local/bin` to `PATH`, keeps the previous Sway log, then starts Sway with its log in `~/.local/state/level-up/sway.log`. When the NVIDIA driver is loaded it adds Sway's `--unsupported-gpu`.
+- `level-up-session` sets `XDG_CURRENT_DESKTOP=sway`, `XDG_SESSION_TYPE=wayland` and adds `~/.local/bin` to `PATH`, keeps the previous Sway log, then starts Sway with its log in `~/.local/state/level-up/sway.log`. When the NVIDIA driver is loaded it adds Sway's `--unsupported-gpu`. When Sway ends, it stops the systemd side of the session (`graphical-session.target`, which Sway started), so the next login starts clean.
 - Fedora's `greetd-selinux` policy is installed so sessions get the normal SELinux user context.
 - Any user on the machine can log in. Users who have not run the installer get Sway's default config.
 
@@ -161,4 +165,5 @@ Tests run in the test VM only, never on the developer's machine (see `tests/inst
 
 - `tests/installer/run.sh`: unit tests for the helpers (config file rules, line edits, OS checks), the NVIDIA module with a fake PCI bus (finds the card, the yes/no answer, no terminal), config checks (wiring lines present, no colors or fonts in base configs, `sway -C`, `fuzzel --check-config`, `zsh -n`, Tmux), the scan for home paths and user names, and ShellCheck.
 - `tests/installer/vm-e2e.sh`: from snapshot `clean-install`, runs the one-liner through a git bundle as the VM user, checks `dnf repolist`, runs it again and checks nothing changed, reboots to tuigreet, logs in, and takes screenshots. Then the same for a second user with a different name.
+- `tests/desktop/vm-desktop.sh`: the desktop in a logged-in session with two screens (menus, battery alerts, lock, screenshots, screen sharing from Firefox and OBS, the polkit prompt from Media Writer). See [desktop.md](desktop.md), "Tested".
 - NVIDIA "yes" path, by hand in the VM (no NVIDIA card there): a fake PCI bus (`LU_PCI_ROOT`) and `LEVEL_UP_NVIDIA=yes` make the installer turn on the repository, install and build the driver, and a re-run change nothing. Whether the driver then works on a real NVIDIA card is not tested yet.

@@ -38,7 +38,7 @@ inlib() {
 }
 
 # The files Level-Up ships (installed or run on a user's machine).
-SHIPPED=(setup.sh install.sh installer configs system bin theme-manager themes docs/installer.md)
+SHIPPED=(setup.sh install.sh installer configs system bin theme-manager themes docs/installer.md docs/desktop.md docs/screen-sharing.md)
 
 # ---------------------------------------------------------------- lib.sh
 
