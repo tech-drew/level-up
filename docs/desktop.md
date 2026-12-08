@@ -4,35 +4,33 @@ What the Level-Up desktop has on top of Sway itself: the bar, menus, notificatio
 
 ## Waybar
 
+The original Level-Up layout:
+
 ```text
-[apps][1 2 3][mode][scratchpad]      [ clock ]      [eye][volume][network][Bluetooth][CPU][memory][brightness][battery][tray][power]
+[menu] Tue 08 Dec 13:46            [1 2 3][mode]            [tray] wifi/wired  80% sound  100% battery
 ```
 
 | Module | Shows | Click |
 |---|---|---|
-| Apps (grid icon) | | Fuzzel (apps) |
-| Workspaces, mode, scratchpad | as before | |
-| Clock | day, date, time; calendar tooltip | GNOME Calendar |
-| Eye (idle inhibitor) | open eye: the screen never locks by itself | toggle |
-| Volume | volume, or "muted" | Volume Control (`pavucontrol`); right-click mutes; scroll changes the volume |
-| Network | Wi-Fi name, "wired", or "offline" | `nmtui` in Alacritty (connect to Wi-Fi, edit connections) |
-| Bluetooth | on, off or the connected device. Hidden when the computer has no Bluetooth | Blueman |
-| CPU, memory | percent used | btop |
-| Brightness | screen brightness. Hidden without a backlight (desktops, the test VM) | scroll changes it |
-| Battery | charge; warning color at 20 %, critical at 10 %. Hidden without a battery | |
-| Tray | app icons (OBS, Blueman, ...) | |
-| Power | | power menu |
+| Menu (power icon) | | the Level-Up menu: Settings, Appearance, Lock, Log out, Suspend, Restart, Shut down |
+| Clock | day, date, time (`Tue 08 Dec 13:46`); calendar tooltip | GNOME Calendar |
+| Workspaces, mode | the workspaces of this screen; the mode (e.g. resize) while one is on | |
+| Tray | app icons (Blueman for Bluetooth, OBS, ...) | |
+| Network | a Wi-Fi or wired icon, or a broken link when offline; details in the tooltip | `nmtui` in Alacritty (connect to Wi-Fi, edit connections) |
+| Sound | volume and icon; dimmed when muted | Volume Control (`pavucontrol`); right-click mutes; scroll changes the volume |
+| Battery | charge and icon; warning color at 20 %, critical at 10 %. Hidden without a battery | |
 
-- Colors come from the theme only (`waybar.css`): the bar, the open eye, and the warning and critical states. The base `style.css` adds padding and dims muted or offline modules.
-- Brightness is a small custom module (`brightnessctl`) because Waybar's own one shows "0 %" on computers without a backlight. The brightness keys refresh it at once.
-- Power modes (Power saver, Balanced, Performance) are in Level-Up Settings, Super+I > Power ([settings-app.md](settings-app.md)).
+- Colors come from the theme only (`waybar.css`): the bar, the focused workspace, and the warning and critical states. The base `style.css` adds padding, bold text and dims muted or offline modules.
+- Bluetooth: Sway starts `blueman-applet`, whose icon sits in the tray.
+- The brightness keys still work (`brightnessctl`); the bar no longer shows the brightness, like the original.
+- Power modes (Power saver, Balanced, Performance) are in Level-Up Settings, Super+I > Power ([settings-app.md](settings-app.md)). Themes, wallpaper and lock screen: Super+I > Appearance.
 
 ## Fuzzel menus
 
 | Command | Key | What |
 |---|---|---|
-| Fuzzel | Super+S, Waybar's grid | apps |
-| `level-up-power-menu` | Super+X, Waybar's power icon | Lock, Log out, Suspend, Restart, Shut down |
+| Fuzzel | Super+S | apps |
+| `level-up-power-menu` | Super+X, the power icon at the left of the bar | Settings, Appearance, Lock, Log out, Suspend, Restart, Shut down |
 | `level-up-windows` | Super+Tab | every open window on every workspace (and the scratchpad); pick one to go to it |
 | `level-up-screen-chooser` | (asked by apps) | which screen to share; see below |
 
@@ -59,7 +57,7 @@ A full-screen window (a video, slides, a call) keeps the screen awake, and so do
 
 ## Thunar
 
-- Right-click: **Open Terminal Here** (Alacritty in that folder) and **Edit as Text** (Mousepad). Change or add actions in Thunar: Edit > Configure custom actions (they are in `~/.config/Thunar/uca.xml`).
+- Right-click: **Open Terminal Here** (Alacritty in that folder) and **Edit as Text** (Mousepad). On a PNG or JPEG: **Set as Wallpaper** and **Set as Lock Screen** (`level-up-background`, which runs `level-up-theme wallpaper|lockscreen` and says in a notification how it went). Change or add actions in Thunar: Edit > Configure custom actions (they are in `~/.config/Thunar/uca.xml`).
 - Archives: right-click **Extract Here** or **Create Archive** (`thunar-archive-plugin` with File Roller).
 - Thumbnails for pictures and videos (`tumbler`, `ffmpegthumbnailer`); phones and cameras (`gvfs-mtp`).
 

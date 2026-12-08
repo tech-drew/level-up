@@ -6,39 +6,34 @@
     border: none;
     border-radius: 0;
     min-height: 0;
+    font-weight: bold;
 }
 
 #workspaces button {
     padding: 0 10px;
+    font-weight: normal;
 }
 
-#custom-launcher,
+#workspaces button.focused {
+    font-weight: bold;
+}
+
 #mode,
-#scratchpad,
 #clock,
-#idle_inhibitor,
-#pulseaudio,
-#network,
-#bluetooth,
-#cpu,
-#memory,
-#custom-backlight,
-#battery,
 #tray,
-#custom-power {
-    padding: 0 10px;
+#network,
+#pulseaudio,
+#battery {
+    padding: 0 8px;
 }
 
-#custom-launcher,
 #custom-power {
     padding: 0 14px;
 }
 
-/* Muted, offline or off: dimmed. */
+/* Muted or offline: dimmed. */
 #pulseaudio.muted,
 #network.disconnected,
-#network.disabled,
-#bluetooth.off,
-#bluetooth.disabled {
+#network.disabled {
     opacity: 0.6;
 }
