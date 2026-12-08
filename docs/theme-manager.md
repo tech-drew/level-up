@@ -114,7 +114,7 @@ An unknown placeholder is an error, so templates and palettes can't drift apart.
 
 - `gsettings` `color-scheme` is set to `prefer-dark` or `prefer-light` (GTK 4 and libadwaita apps follow it live).
 - GTK 3 only reloads its theme when the theme *name* changes. So the theme manager keeps two theme folders, `Level-Up-A` and `Level-Up-B` in `${XDG_DATA_HOME:-$HOME/.local/share}/themes/`. Both point at `gtk3.css`, and each apply switches `gtk-theme` to the other one. Running GTK 3 apps such as Thunar then redraw with the new colors.
-- `gtk3.css` starts from GTK's built-in Adwaita (dark or light) and recolors the main surfaces and the selection. It is a light touch, not a full theme.
+- `gtk3.css` starts from GTK's built-in Adwaita (dark or light) and recolors the main surfaces and the selection. It is a light touch, not a full theme. Every rule also covers `:backdrop` (a window without focus), or Adwaita's own backdrop colors would win.
 - `gtk4.css` sets the libadwaita colors. GTK 4 reads it when an app starts.
 
 ## Applying a theme
@@ -123,7 +123,7 @@ An unknown placeholder is an error, so templates and palettes can't drift apart.
 
 1. Reads and checks the palette. Any error stops here; nothing changes.
 2. Renders every template into a temporary folder next to the output folder.
-3. Checks the result: no placeholder left, and `sway -C` accepts `sway.conf` (when Sway is installed).
+3. Checks the result: no placeholder left, and `sway -C` accepts `sway.conf` (when Sway is installed). Sway 1.12 opens a seat even for `-C`, so the check runs Sway with the headless backend, which needs no screen or seat.
 4. Moves each changed file into place with `mv` (an atomic rename). `palette.conf` goes last. Files that did not change are left alone, so applying the same theme twice changes nothing.
 5. Runs each adapter's `reload.sh`.
 
@@ -140,7 +140,7 @@ Only one apply runs at a time (`flock`).
 
 It prints one short line (`reloaded`, `not running`, ...) and exits 0 when the app is not running. A non-zero exit is reported as a failed reload.
 
-When Sway's socket is not in `SWAYSOCK` (for example over SSH), the Sway hook finds the newest Sway socket of the current user.
+When Sway's socket is not in `SWAYSOCK` (for example over SSH), the Sway hook uses the newest socket of the current user whose Sway process is still alive (the PID is in the socket name).
 
 ## Command
 
@@ -174,6 +174,23 @@ The base configs (Milestone M2/M3) add one line each. All paths are relative to 
 | btop | link `~/.config/btop/themes/level-up.theme` to `../../level-up/theme/btop.theme`, and set `color_theme = "level-up"` in `btop.conf` |
 
 The base configs must not set colors or fonts themselves, or they would override the theme. Layout (gaps, sizes, padding, positions) stays in the base configs.
+
+## Tested
+
+Tests live in `tests/theme-manager/` and run in the test VM only (`tests/theme-manager/run-in-vm.sh`; see its README).
+
+- **Unit tests** (`run.sh`, 41 checks): golden files for each theme, bad palettes are refused with nothing changed, applying twice changes nothing, switching away and back gives the same files, `list` and `current`, user themes win, unknown placeholders, `sway -C`, `fuzzel --check-config`, reload hooks and their exit codes, no hard-coded home paths or user names, ShellCheck.
+- **Live test** (`live.sh`, 37 checks): a headless Sway session (Fedora Server 45 VM, snapshot `m1-apps`) with Waybar, Mako, two Alacritty windows (one running btop), Thunar, Fuzzel and swaylock. It applies `level-up`, then `daylight` while everything runs, and checks screen pixels against each palette and that no app restarted. Also run for level-up → midnight, midnight → daylight and daylight → level-up.
+
+What each app does on `apply`, as seen in the VM:
+
+| App | Changes |
+|---|---|
+| Sway (borders, titles, wallpaper), Waybar, Mako, Alacritty, btop, Thunar | Live, same process |
+| Fuzzel, swaylock | The next time they open |
+| GTK 4 / libadwaita apps | The next time they start (no GTK 4 app is part of M1, so this is not checked yet) |
+
+Not checked in the VM (needs real hardware): more than one real monitor, HiDPI scaling.
 
 ## Adding an app
 
