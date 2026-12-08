@@ -623,6 +623,11 @@ t_desktop_configs() {
     grep -qxF 'chooser_type=dmenu' "$c/xdg-desktop-portal-wlr/config" \
         && grep -qxF 'chooser_cmd=~/.local/bin/level-up-screen-chooser' "$c/xdg-desktop-portal-wlr/config" \
         && pass "screen sharing asks which screen through level-up-screen-chooser" || fail "xdg-desktop-portal-wlr config"
+    if LC_ALL=C.UTF-8 grep -rlP '[\x{e000}-\x{f8ff}]' "$c" > "$WORK/pua" 2>/dev/null; then
+        fail "icon characters written as-is (use \\uXXXX codes so they can be read and edited):"$'\n'"$(cat "$WORK/pua")"
+    else
+        pass "icons in the configs are written as \\uXXXX codes"
+    fi
     if grep -vE '^[[:space:]]*(#|$)' "$c/swayidle/config" | grep -vqE '^(timeout [0-9]+ |before-sleep |lock |unlock |after-resume |idlehint )'; then
         fail "swayidle config has a line swayidle does not know"
     else
