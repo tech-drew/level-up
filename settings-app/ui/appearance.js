@@ -59,7 +59,7 @@ export class AppearancePage {
             description: 'Colors for the bar, windows, menus, terminal, notifications and the lock screen. ' +
                 'Click one to use it now.'});
         this.flow = new Gtk.FlowBox({selection_mode: Gtk.SelectionMode.NONE, homogeneous: true,
-            min_children_per_line: 2, max_children_per_line: 4, column_spacing: 12, row_spacing: 12});
+            min_children_per_line: 2, max_children_per_line: 3, column_spacing: 12, row_spacing: 12});
         tg.add(this.flow);
         page.add(tg);
 
@@ -88,7 +88,7 @@ export class AppearancePage {
         for (let c = this.flow.get_first_child(); c; c = this.flow.get_first_child()) this.flow.remove(c);
         this.cards.clear();
         for (const t of ap.themes()) {
-            const area = new Gtk.DrawingArea({content_width: 168, content_height: 96});
+            const area = new Gtk.DrawingArea({content_width: 144, content_height: 82});
             area.set_draw_func((_a, cr, w, h) => {
                 drawPreview(cr, w, h, t.colors);
                 cr.$dispose();
