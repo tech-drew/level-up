@@ -9,11 +9,14 @@
 # kernels. No other RPM Fusion repository is used.
 #
 # Settings: LEVEL_UP_NVIDIA=yes|no answers the question (needed with no terminal).
-# Test hook: LU_PCI_ROOT (default /sys/bus/pci/devices).
+# Test hooks: LU_PCI_ROOT (default /sys/bus/pci/devices), LU_EFIVARS
+# (default /sys/firmware/efi/efivars).
 
 LU_PKGS_NVIDIA_REPO=(fedora-workstation-repositories)
 LU_PKGS_NVIDIA=(akmod-nvidia xorg-x11-drv-nvidia-cuda)
+LU_PKGS_NVIDIA_SB=(akmods mokutil)   # Fedora packages, only with Secure Boot on
 LU_NVIDIA_REPO=rpmfusion-nonfree-nvidia-driver
+LU_NVIDIA_CERT=/etc/pki/akmods/certs/public_key.der
 LU_NVIDIA_CHOICE=""
 
 # True when the PCI bus has an NVIDIA display controller (VGA, 3D or other).
@@ -87,38 +90,55 @@ nvidia_repo_on() {
     changed "turned on the $LU_NVIDIA_REPO repository (keeps the NVIDIA driver updated)"
 }
 
+# True when the machine booted with Secure Boot on.
+nvidia_secure_boot_on() {
+    local var
+    var="$(compgen -G "${LU_EFIVARS:-/sys/firmware/efi/efivars}/SecureBoot-*" | head -n 1 || true)"
+    [[ -n "$var" ]] || return 1
+    [[ "$(od -An -t u1 -j 4 -N 1 "$var" 2>/dev/null | tr -d ' ')" == 1 ]]
+}
+
+# With Secure Boot on, the driver must be signed, so akmods needs its signing
+# key before the first build.
+nvidia_signing_key() {
+    if sudo test -e "$LU_NVIDIA_CERT"; then
+        ok "the driver's signing key exists"
+        return 0
+    fi
+    run sudo kmodgenca -a
+    changed "made a signing key for the NVIDIA driver (Secure Boot)"
+}
+
 # The driver is built from source for each kernel (akmods). Build it now for
-# the newest installed kernel, so the first restart already has it.
+# the newest installed kernel, so the first restart already has it. With Secure
+# Boot on, an unsigned build is redone.
 nvidia_build() {
-    local kernel
+    local sb="$1" kernel
     kernel="$(rpm -q --qf '%{VERSION}-%{RELEASE}.%{ARCH}\n' kernel-core | sort -V | tail -n 1)"
-    if modinfo -k "$kernel" -F version nvidia >/dev/null 2>&1; then
+    if modinfo -k "$kernel" -F version nvidia >/dev/null 2>&1 \
+        && { (( ! sb )) || [[ -n "$(modinfo -k "$kernel" -F signer nvidia 2>/dev/null)" ]]; }; then
         ok "NVIDIA driver is built for kernel $kernel"
         return 0
     fi
     say "    building the NVIDIA driver for kernel $kernel; this takes a few minutes..."
-    run sudo akmods --kernels "$kernel"
+    run sudo akmods --force --kernels "$kernel"
     modinfo -k "$kernel" -F version nvidia >/dev/null 2>&1 \
         || die "the NVIDIA driver did not build for kernel $kernel (see the log, and /var/cache/akmods/nvidia/)"
     changed "built the NVIDIA driver for kernel $kernel"
 }
 
-# With Secure Boot on, the driver loads only after its signing key is enrolled,
-# which needs you at the screen. Say how, until it is done.
-nvidia_secure_boot() {
-    local var cert=/etc/pki/akmods/certs/public_key.der
-    var="$(compgen -G '/sys/firmware/efi/efivars/SecureBoot-*' | head -n 1 || true)"
-    [[ -n "$var" ]] || return 0
-    [[ "$(od -An -t u1 -j 4 -N 1 "$var" 2>/dev/null | tr -d ' ')" == 1 ]] || return 0
-    if command -v mokutil >/dev/null && mokutil --test-key "$cert" 2>/dev/null | grep -q 'already enrolled'; then
+# The signing key must be enrolled once, which needs you at the screen.
+# Say how, until it is done.
+nvidia_key_enrolled() {
+    if sudo mokutil --test-key "$LU_NVIDIA_CERT" 2>/dev/null | grep -q 'already enrolled'; then
         ok "Secure Boot: the driver's signing key is enrolled"
         return 0
     fi
-    note "Secure Boot is on, so the NVIDIA driver needs its signing key enrolled once: run 'sudo mokutil --import $cert', pick a one-time password, restart, and choose 'Enroll MOK' on the blue screen. Until then the open driver is used."
+    note "Secure Boot is on, so the NVIDIA driver's signing key must be enrolled once: run 'sudo mokutil --import $LU_NVIDIA_CERT', pick a one-time password, restart, and choose 'Enroll MOK' on the blue screen (then type that password). Until then the open driver is used."
 }
 
 mod_nvidia() {
-    local before
+    local before sb=0
     if ! nvidia_gpu; then
         ok "no NVIDIA graphics card found"
         return 0
@@ -128,11 +148,16 @@ mod_nvidia() {
         return 0
     fi
     before="$LU_CHANGES"
+    nvidia_secure_boot_on && sb=1
     pkg_install "${LU_PKGS_NVIDIA_REPO[@]}"
     nvidia_repo_on
+    if (( sb )); then
+        pkg_install "${LU_PKGS_NVIDIA_SB[@]}"
+        nvidia_signing_key
+    fi
     pkg_install "${LU_PKGS_NVIDIA[@]}"
-    nvidia_build
-    nvidia_secure_boot
+    nvidia_build "$sb"
+    if (( sb )); then nvidia_key_enrolled; fi
     if (( LU_CHANGES > before )); then
         note "The NVIDIA driver is installed and starts after a restart. It is not tested on real hardware yet; if the screen stays black, see docs/installer.md (NVIDIA)."
     fi

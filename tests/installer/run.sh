@@ -337,7 +337,7 @@ t_package_names() {
         # shellcheck source=/dev/null
         source "$f"
     done
-    all=("${LU_PKGS_DESKTOP[@]}" "${LU_PKGS_TERMINAL[@]}" "${LU_PKGS_FONTS[@]}" "${LU_PKGS_LOGIN[@]}" "${LU_PKGS_APPS[@]}" "${LU_PKGS_NVIDIA_REPO[@]}")
+    all=("${LU_PKGS_DESKTOP[@]}" "${LU_PKGS_TERMINAL[@]}" "${LU_PKGS_FONTS[@]}" "${LU_PKGS_LOGIN[@]}" "${LU_PKGS_APPS[@]}" "${LU_PKGS_NVIDIA_REPO[@]}" "${LU_PKGS_NVIDIA_SB[@]}")
     names="$(dnf -q repoquery --qf '%{name} %{repoid}\n' "${all[@]}" 2>/dev/null | sort -u)"
     bad=""
     for p in "${all[@]}"; do
@@ -381,7 +381,7 @@ fake_pci() {
 in_nvidia() {
     local h="$1" pci="$2" code="$3"
     env -u XDG_CONFIG_HOME -u XDG_DATA_HOME -u XDG_STATE_HOME -u XDG_CACHE_HOME \
-        HOME="$h" LU_RUN_ID=test LU_PCI_ROOT="$pci" \
+        HOME="$h" LU_RUN_ID=test LU_PCI_ROOT="$pci" LU_EFIVARS="${LU_EFIVARS:-/nonexistent}" \
         setsid -w bash -c 'set -Eeuo pipefail; source "$1/installer/lib.sh"
             source "$1/installer/modules/nvidia.sh"; rpm() { return 1; }; eval "$2"
             echo "choice=${LU_NVIDIA_CHOICE:-} changes=$LU_CHANGES"' _ "$ROOT" "$code" < /dev/null 2>&1
@@ -423,6 +423,18 @@ t_nvidia() {
     [[ "$out" == *"no terminal to ask on"*"choice=no changes=0" && ! -e "$h/.local/state/level-up/nvidia-choice" ]] \
         && pass "nvidia: with no terminal and no answer it installs nothing and says how" \
         || fail "nvidia no terminal: $out"
+
+    # Secure Boot state: byte 5 of the SecureBoot EFI variable.
+    mkdir -p "$WORK/efi-on" "$WORK/efi-off" "$WORK/efi-none"
+    printf '\x07\x00\x00\x00\x01' > "$WORK/efi-on/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c"
+    printf '\x07\x00\x00\x00\x00' > "$WORK/efi-off/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c"
+    out=""
+    for r in on off none; do
+        out+="$(LU_EFIVARS="$WORK/efi-$r" in_nvidia "$(home_for nvidia-sb)" "$other" \
+            'nvidia_secure_boot_on && echo yes || echo no' | sed -n 1p) "
+    done
+    [[ "$out" == "yes no no " ]] \
+        && pass "nvidia: tells Secure Boot on from off (and from no EFI)" || fail "nvidia Secure Boot: $out"
 }
 
 # ---------------------------------------------------------------- portability, lint
