@@ -20,9 +20,12 @@
 ## 1. Active git state
 
 - **Local clone:** `github/level-up/` in the notes workspace. Remote `git@github.com:tech-drew/level-up.git`. SSH authenticates as `tech-drew`. No `gh` CLI.
-- **Checkout:** still on `feature/installer` (merged; the M2 session shared the folder and could not switch branches). Run `git switch develop && git pull` first. `feature/installer` was never pushed and is safe to delete.
+- **Checkout:** still on `feature/installer` (merged; the M2 session shared the folder and could not switch branches). Run `git switch develop && git pull` first. `feature/installer` and `feature/nvidia` were never pushed and are merged; both are safe to delete.
 - **`develop`** (pushed), newest first:
   - this handoff commit
+  - `b6191b0` merge: optional NVIDIA driver module (M2, D-018)
+  - `4f0ea23`, `1cf23db`, `095662c`, `ce2f5ec`, `586a2d7`, `add3330`, `e4a0c82`: the NVIDIA module, its fixes, tests and docs
+  - `caef4ac` docs(handoff): save session state after M2
   - `c8b7fb7` merge: one-line installer and Sway desktop (M2)
   - `d5d9d7f` docs(installer): mark the NVIDIA module as not built yet
   - `56f3298` docs(changelog): add the M2 installer entry
@@ -64,7 +67,7 @@
 
 ### VM quick reference
 
-Snapshots: `clean-install`, `m1-apps`, and `m2-desktop` (the real one-liner from `develop`, users `lvtest` and `qa-second` installed, no test tools). The VM is shut off.
+Snapshots: `clean-install`, `m1-apps`, and `m2-desktop` (the real one-liner from `develop` at c8b7fb7, before the NVIDIA module, which does nothing without an NVIDIA card; users `lvtest` and `qa-second` installed, no test tools). The VM is shut off.
 
 ```bash
 tests/vm/vm.sh revert m2-desktop      # start M3 work from the M2 desktop
