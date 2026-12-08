@@ -3,7 +3,8 @@
 # Firefox, OBS) asks to share a screen (chooser_type=dmenu in
 # ~/.config/xdg-desktop-portal-wlr/config).
 #
-# In:  the portal's choices on stdin, one per line ("Monitor: <output>", "Window: ...").
+# In:  the portal's choices on stdin, one per line ("Monitor: <output> <make model>
+#      (<output>)", "Window: <title> (<id>)").
 # Out: the chosen line, unchanged. Nothing (Esc) means "don't share".
 #
 # Screens are shown with a number from left to right, their place, size and
@@ -46,17 +47,24 @@ done <<<"$outputs"
 labels=()
 for line in "${lines[@]}"; do
     if [[ "$line" == "Monitor: "* ]]; then
-        name="${line#Monitor: }"
+        # xdg-desktop-portal-wlr 0.9: "Monitor: <name> <make model> (<name>)";
+        # older ones: "Monitor: <name>".
+        rest="${line#Monitor: }"
+        name="${rest%% *}"
+        if [[ "$rest" =~ \(([^()]+)\)$ ]]; then name="${BASH_REMATCH[1]}"; fi
         if [[ -n "${num[$name]:-}" ]]; then
             label="Screen ${num[$name]}"
             [[ -n "${where[$name]:-}" ]] && label+=" (${where[$name]})"
             label+=": $name, ${size[$name]}"
             [[ -n "${desc[$name]}" ]] && label+=", ${desc[$name]}"
         else
-            label="Screen: $name"
+            label="Screen: $rest"
         fi
     elif [[ "$line" == "Window: "* ]]; then
-        label="Window: ${line#Window: }"
+        # "Window: <title> (<id>)": the id means nothing to people.
+        rest="${line#Window: }"
+        if [[ "$rest" =~ ^(.*)\ \([^()]+\)$ ]]; then rest="${BASH_REMATCH[1]}"; fi
+        label="Window: $rest"
     else
         label="$line"
     fi

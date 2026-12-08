@@ -523,11 +523,11 @@ t_screen_chooser() {
     reset_calls
     printf '%s\n' "$two_outputs" > "$WORK/reply-swaymsg"
     echo 1 > "$WORK/reply-fuzzel"
-    out="$(printf 'Monitor: HDMI-A-1\nMonitor: eDP-1\nWindow: 42\n' | PATH="$s:$PATH" bash "$ROOT/bin/level-up-screen-chooser")"
+    out="$(printf 'Monitor: HDMI-A-1 Dell Inc. U2723QE (HDMI-A-1)\nMonitor: eDP-1\nWindow: Notes — Mousepad (29ec0089ae)\n' | PATH="$s:$PATH" bash "$ROOT/bin/level-up-screen-chooser")"
     [[ "$out" == "Monitor: eDP-1" ]] && pass "screen chooser: prints the portal's own line for the screen picked" \
         || fail "screen chooser answer: '$out'"
     out="$(cat "$WORK/fuzzel-in")"
-    [[ "$out" == $'Screen 2 (right): HDMI-A-1, 2560x1440, Dell Inc. U2723QE\nScreen 1 (left): eDP-1, 1920x1200\nWindow: 42' ]] \
+    [[ "$out" == $'Screen 2 (right): HDMI-A-1, 2560x1440, Dell Inc. U2723QE\nScreen 1 (left): eDP-1, 1920x1200\nWindow: Notes — Mousepad' ]] \
         && pass "screen chooser: screens numbered left to right with place, size and make" \
         || fail "screen chooser labels:"$'\n'"$out"
     rm -f "$WORK/reply-fuzzel"
