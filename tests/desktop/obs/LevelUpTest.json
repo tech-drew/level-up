@@ -1,0 +1,47 @@
+{
+    "name": "LevelUpTest",
+    "current_scene": "Scene",
+    "current_program_scene": "Scene",
+    "scene_order": [{"name": "Scene"}],
+    "sources": [
+        {
+            "name": "Screen",
+            "uuid": "6d1f4a52-6f0e-4b7e-9a51-0c2d5f3e8a01",
+            "id": "pipewire-screen-capture-source",
+            "versioned_id": "pipewire-screen-capture-source",
+            "settings": {"ShowCursor": false},
+            "enabled": true
+        },
+        {
+            "name": "Scene",
+            "uuid": "8b2e5c13-1a7d-4c3f-b6e2-4f9a0d7c1b02",
+            "id": "scene",
+            "versioned_id": "scene",
+            "settings": {
+                "id_counter": 1,
+                "custom_size": false,
+                "items": [
+                    {
+                        "name": "Screen",
+                        "source_uuid": "6d1f4a52-6f0e-4b7e-9a51-0c2d5f3e8a01",
+                        "visible": true,
+                        "locked": false,
+                        "rot": 0.0,
+                        "pos": {"x": 0.0, "y": 0.0},
+                        "scale": {"x": 1.0, "y": 1.0},
+                        "align": 5,
+                        "bounds_type": 2,
+                        "bounds_align": 0,
+                        "bounds": {"x": 1280.0, "y": 720.0},
+                        "id": 1
+                    }
+                ]
+            },
+            "enabled": true
+        }
+    ],
+    "groups": [],
+    "transitions": [],
+    "current_transition": "Fade",
+    "transition_duration": 300
+}

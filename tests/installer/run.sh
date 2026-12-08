@@ -669,7 +669,7 @@ t_portable() {
 t_shellcheck() {
     if ! have shellcheck; then skip "ShellCheck (not installed)"; return; fi
     if (cd "$ROOT" && shellcheck -x setup.sh install.sh installer/lib.sh installer/modules/*.sh \
-        system/level-up-session bin/level-up-* tests/installer/*.sh tests/vm/session.sh); then
+        system/level-up-session bin/level-up-* tests/installer/*.sh tests/vm/session.sh tests/desktop/*.sh); then
         pass "ShellCheck is clean"
     else
         fail "ShellCheck found problems"
