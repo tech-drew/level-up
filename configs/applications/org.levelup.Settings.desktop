@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Level-Up Settings
+GenericName=Settings
+Comment=Displays, keyboard shortcuts and power
+Exec=level-up-settings
+Icon=preferences-system-symbolic
+Terminal=false
+Categories=Settings;DesktopSettings;GTK;
+Keywords=display;monitor;screen;resolution;rotate;mirror;duplicate;keyboard;shortcut;keys;power;battery;lock;
+StartupNotify=true

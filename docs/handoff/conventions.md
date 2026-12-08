@@ -24,7 +24,7 @@ One entry per merged feature, newest first: `## YYYY-MM-DD HH:MM - Title`, then 
 Per the notes workspace's `CLAUDE.md` ("Filing every task"):
 - `journal/YYYY-MM-DD-level-up-m<N>-<topic>.md` (Asked / Did / Found while testing / Decided / Open; copy the shape of `journal/2026-12-08-level-up-m3-desktop.md`, don't read all of it).
 - `projects/level-up/PLAN.md`: the `**Status:**` line (line 3).
-- `CHANGELOG.md` (notes workspace, newest first), `DECISIONS.md` (next is D-021), `INVENTORY.md` (versions, VM snapshot), `ACCOMPLISHMENTS.md` (one line).
+- `CHANGELOG.md` (notes workspace, newest first), `DECISIONS.md` (next is D-022), `INVENTORY.md` (versions, VM snapshot), `ACCOMPLISHMENTS.md` (one line).
 - Evidence and its README in `projects/level-up/evidence/m<N>/`.
 - A resume note in `handoffs/` if work stops mid-task.
 

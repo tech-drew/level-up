@@ -55,7 +55,7 @@ The whole script is inside one function that is called on the last line, so a do
 
 | Module | Installs or changes |
 |---|---|
-| `packages` | The desktop's Fedora packages: Sway, Waybar, Fuzzel, Mako, swaylock and swayidle, Alacritty, Fastfetch, Zsh and its two plugins, Tmux, Neovim and LazyVim's tools, btop, audio (PipeWire), screenshots (grim, slurp), Xwayland, what the Theme Manager needs (`dconf`, `gsettings-desktop-schemas`, `swaybg`, `mesa-dri-drivers`), the password prompt (`mate-polkit`), screen sharing (`xdg-desktop-portal`, `-wlr`, `-gtk`), and what Waybar's buttons open (`pavucontrol`, `NetworkManager-tui`, `blueman`). |
+| `packages` | The desktop's Fedora packages: Sway, Waybar, Fuzzel, Mako, swaylock and swayidle, Alacritty, Fastfetch, Zsh and its two plugins, Tmux, Neovim and LazyVim's tools, btop, audio (PipeWire), screenshots (grim, slurp), Xwayland, what the Theme Manager needs (`dconf`, `gsettings-desktop-schemas`, `swaybg`, `mesa-dri-drivers`), the password prompt (`mate-polkit`), screen sharing (`xdg-desktop-portal`, `-wlr`, `-gtk`), what Waybar's buttons open (`pavucontrol`, `NetworkManager-tui`, `blueman`), and Level-Up Settings (`gjs`, `gtk4`, `libadwaita`, `kanshi`, `wl-mirror`, `power-profiles-daemon`; [settings-app.md](settings-app.md)). |
 | `fonts` | Noto Sans Mono, Noto Sans, Font Awesome 7 (Fedora packages). The Nerd Font *Symbols Only* font from its GitHub release, checked against a pinned SHA-256, into `~/.local/share/fonts/level-up/`. It is a fallback for icons only. |
 | `login` | greetd + tuigreet as the login screen (`/etc/greetd/config.toml`), the session starter `/usr/local/bin/level-up-session`, greetd enabled, and boot to `graphical.target`. |
 | `desktop` | The base configs (table below), Zsh as your login shell, LazyVim, and the Level-Up commands in `~/.local/bin`: `level-up-fastfetch`, `level-up-power-menu`, `level-up-windows`, `level-up-screen-chooser`, `level-up-battery-watch`, `level-up-screenshot` ([desktop.md](desktop.md)). |
@@ -77,7 +77,9 @@ Every config sets layout only (sizes, gaps, padding, positions, keys). Colors an
 | `~/.config/gtk-4.0/gtk.css` | `@import url("../level-up/theme/gtk4.css");` |
 | `~/.config/btop/btop.conf` | `color_theme = "level-up"` (one line kept in your file) and the theme link |
 | swaylock (lock key in `keybindings.conf`) | `swaylock -f -C ~/.config/level-up/theme/swaylock.conf` |
-| `~/.config/swayidle/config` (lock and idle) | the same swaylock command |
+| `~/.config/level-up/settings/swayidle.conf` (lock and idle; first copy only, then the settings app's) | the same swaylock command |
+| `~/.config/kanshi/config` | none: `include`s the settings app's screen layouts |
+| `~/.local/share/applications/org.levelup.Settings.desktop` | none: Level-Up Settings in the app launcher |
 | `~/.config/fastfetch/config.jsonc` | none: `level-up-fastfetch` reads the colors from `~/.config/level-up/theme/palette.conf` |
 | `~/.zshrc`, `~/.config/tmux/tmux.conf` | none: they use the terminal's 16 colors, which the theme sets |
 | `~/.config/nvim` | LazyVim starter (cloned). Its plugins download on first launch. |

@@ -1,6 +1,6 @@
 # Session Handoff - Level-Up (Sway Edition)
 
-**Saved:** 2026-12-08, after M3. **Next:** M4 (GJS settings app), then M5, M6.
+**Saved:** 2026-12-08, after M4. **Next:** M5 (dnf-automatic, restic backups), then M6.
 **Resume with:** "Read `docs/SESSION_HANDOFF.md` and resume."
 
 ## How to use this handoff (keep context small)
@@ -34,28 +34,29 @@ In the notes workspace (the "Second Brain" folder, outside this repo), grep thes
 
 ## 1. Active git state
 
-`develop` is pushed and has all of M0 to M3 (M3 merge: dea011d). `main` is untouched (656c44e). The shared checkout `github/level-up/` is still on `feature/installer`: work in your own `git worktree` of `develop`. Details: `docs/handoff/git-state.md`.
+`develop` is pushed and has all of M0 to M4 (M4 merge: see `git log --first-parent origin/develop`). `main` is untouched (656c44e). The shared checkout `github/level-up/` is still on `feature/installer`: work in your own `git worktree` of `develop`. Details: `docs/handoff/git-state.md`.
 
 ## 2. Completed milestones
 
-M0 VM tooling, M1 Theme Manager, M2 installer (+ optional NVIDIA module), M3 desktop polish and screen sharing. All tested in the VM. Details: `docs/handoff/milestones.md`.
+M0 VM tooling, M1 Theme Manager, M2 installer (+ optional NVIDIA module), M3 desktop polish and screen sharing, M4 Level-Up Settings (`docs/settings-app.md`). All tested in the VM. Details: `docs/handoff/milestones.md`.
 
 ## 3. Architectural decisions
 
-Recorded in the notes workspace's `DECISIONS.md` (D-002 to D-020); grep for the topic. The ones M4 builds on: GJS settings app (D-004), Theme Manager (D-011, D-012), installer file ownership (D-014), `level-up-session.target` (D-020). Rules for adding to the installer: `docs/handoff/conventions.md`.
+Recorded in the notes workspace's `DECISIONS.md` (D-002 to D-021); grep for the topic. The ones M5 builds on: installer file ownership (D-014), packages with weak dependencies off (D-013), mate-polkit for password prompts (D-019), the settings app (D-004, D-021). Rules for adding to the installer: `docs/handoff/conventions.md`.
 
-## 4. Exact next step - M4 settings app
+## 4. Exact next step - M5 maintenance
 
-**Scope (PLAN.md M4):** GJS settings app (GTK 4 + libadwaita): power profiles, keybindings, displays (duplicate / extend / rotate / workspace per monitor, drag-to-arrange like Windows).
+**Scope (PLAN.md M5):** `dnf5-plugin-automatic` with an on/off toggle; restic backups of `/home` and `/etc` on a systemd timer, with a toggle in the settings app. **Done when:** the timer runs and a test restore works.
 
-1. `git worktree add -b feature/settings-app <path> origin/develop` (in the notes workspace's `.scratch/level-up-v2/`).
-2. Design note first, `docs/settings-app.md`: pages; which files the app writes (never overwrite a file the user edited, as the installer does); how it applies changes live (`swaymsg`, kanshi); packages (`gjs`, `gtk4`, `libadwaita`, `kanshi`, `wl-mirror`, Fedora 45's power-profiles service; `dnf info` each in the VM); launcher entry. Also the idle times (`docs/desktop.md` says the settings app will set them).
-3. Build; add unit tests to `tests/installer/run.sh` and live checks to `tests/desktop/vm-desktop.sh` (two screens: arrange, rotate, duplicate, workspace per screen); update the docs.
-4. Test from snapshot `m3-desktop`. Before merging: `tests/installer/vm-e2e.sh` from `clean-install`, then `vm-desktop.sh` for both users, then `run-in-vm.sh`.
-5. **Done when:** in the VM with two screens the app arranges, rotates and duplicates displays and sets a workspace per screen; keybindings can be changed; power profiles are reported as unverified (real hardware). ShellCheck clean, docs and CHANGELOG, `--no-ff` merge, push, VM shutdown, `vm.sh snap m4-settings`.
-6. File it in the notes workspace (`docs/handoff/conventions.md`, "Filing"), then update this file and the `docs/handoff/` files that changed.
+1. `git worktree add -b feature/maintenance <path> origin/develop` (under `.scratch/level-up-v2/`).
+2. Design note first, `docs/maintenance.md`. Ideas from the M4 session (check them in the VM first, `dnf info` each package):
+   - Updates: installer writes `/etc/dnf/automatic.conf` (`apply_updates = yes`, no reboot); the settings app gets an "Updates" page whose switch enables or disables `dnf5-automatic.timer` over systemd's D-Bus API (polkit asks for the password through mate-polkit; no `pkexec` needed).
+   - Backups: `restic` (Go, no Python). A root `level-up-backup.service` + `.timer` (daily, `Persistent=true`) running a bash helper (`init`, `run`, `status`, `restore`); repository path in `/etc/level-up/backup.conf`; the repository password generated on the machine into a root-only file (never into the repo or chat); `forget --prune` with a keep policy. The settings page: on/off, repository folder, "Back up now", last result.
+   - The settings app's pages and command line are in `settings-app/` (`ui/*.js`, `cli.js`, `lib/*.js`); add `lib/updates.js`, `lib/backup.js` the same way, with unit tests in `tests/settings-app/unit.js` and a live check in `vm-desktop.sh` (polkit prompts: `session.sh password`, as the M3 Media Writer check does).
+3. Test from snapshot `m4-settings`; before merging, the full run from `clean-install` (e2e, desktop for both users, `run-in-vm.sh`). Snapshot `m5-maintenance`.
+4. File it in the notes workspace (`docs/handoff/conventions.md`, "Filing"), update this file and the `docs/handoff/` files that changed.
 
-Then M5 and M6: `docs/handoff/milestones.md`.
+Then M6 (`docs/handoff/milestones.md`): docs, `release/v3.0.0`, and the pull request to `main` only with the owner's OK.
 
 ## At about 180k tokens
 

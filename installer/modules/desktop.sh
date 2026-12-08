@@ -2,14 +2,16 @@
 # Module "desktop": the base configs (layout only; colors and fonts come from the
 # theme), Zsh as the login shell, LazyVim, and the Level-Up commands in ~/.local/bin
 # (Fastfetch colors, power menu, window switcher, screen-share picker, low-battery
-# alerts, screenshots).
+# alerts, screenshots, the settings app and its Duplicate helper).
 
 LU_LAZYVIM_REPO="https://github.com/LazyVim/starter"
 
 mod_desktop() {
-    local c="$LEVEL_UP_ROOT/configs" b before
+    local c="$LEVEL_UP_ROOT/configs" b before keys_changed
     install_file "$c/sway/config" "$LU_CONFIG/sway/config"
+    before=$LU_CHANGES
     install_file "$c/sway/keybindings.conf" "$LU_CONFIG/sway/keybindings.conf"
+    keys_changed=$(( LU_CHANGES > before ))
     ensure_dir "$LU_CONFIG/sway/config.d"
     # An old Waybar "config" file would be read instead of config.jsonc.
     if [[ -e "$LU_CONFIG/waybar/config" ]]; then
@@ -20,7 +22,11 @@ mod_desktop() {
     install_file "$c/waybar/style.css" "$LU_CONFIG/waybar/style.css"
     install_file "$c/fuzzel/fuzzel.ini" "$LU_CONFIG/fuzzel/fuzzel.ini"
     install_file "$c/mako/config" "$LU_CONFIG/mako/config"
-    install_file "$c/swayidle/config" "$LU_CONFIG/swayidle/config"
+    install_file "$c/kanshi/config" "$LU_CONFIG/kanshi/config"
+    # The settings app's files: a first copy only; after that they are the app's.
+    seed_file "$c/level-up-settings/swayidle.conf" "$LU_CONFIG/level-up/settings/swayidle.conf"
+    seed_file "$c/level-up-settings/kanshi.conf" "$LU_CONFIG/level-up/settings/kanshi.conf"
+    install_file "$c/applications/org.levelup.Settings.desktop" "$LU_DATA/applications/org.levelup.Settings.desktop"
     install_file "$c/xdg-desktop-portal-wlr/config" "$LU_CONFIG/xdg-desktop-portal-wlr/config"
     install_file "$c/Thunar/uca.xml" "$LU_CONFIG/Thunar/uca.xml"
     install_file "$c/alacritty/alacritty.toml" "$LU_CONFIG/alacritty/alacritty.toml"
@@ -36,9 +42,13 @@ mod_desktop() {
         systemctl --user daemon-reload >> "$LU_LOG" 2>&1 || true
     fi
     for b in level-up-fastfetch level-up-power-menu level-up-windows level-up-screen-chooser \
-        level-up-battery-watch level-up-screenshot; do
+        level-up-battery-watch level-up-screenshot level-up-settings level-up-mirror; do
         ensure_link "$LEVEL_UP_ROOT/bin/$b" "$LU_BIN/$b"
     done
+    # Changed keys whose Level-Up key is gone would be a Sway config error.
+    if (( keys_changed )) && [[ -f "$LU_CONFIG/level-up/settings/settings.json" ]]; then
+        run "$LU_BIN/level-up-settings" keys refresh
+    fi
     login_shell_zsh
     lazyvim
     user_dirs

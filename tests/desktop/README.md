@@ -10,7 +10,7 @@ tests/desktop/vm-desktop.sh --user qa-second --out /tmp/desk
 
 | File | What it is |
 |---|---|
-| `vm-desktop.sh` | Logs the user in at the login screen, sets up two screens (left 1024x768 green, right 1280x800), and checks: session services and `graphical-session.target`, the power menu and window switcher, battery alerts with a fake battery, lock and unlock, Print, screen sharing from Firefox and from OBS (the chosen screen's size and picture), and Fedora Media Writer's polkit password prompt and write to a virtual USB stick. Screenshots and logs go to `--out` (default `~/.local/state/level-up-test-vm/desktop`). |
+| `vm-desktop.sh` | Logs the user in at the login screen, sets up two screens (left 1024x768 green, right 1280x800), and checks: session services and `graphical-session.target`, the power menu and window switcher, battery alerts with a fake battery, lock and unlock, Print, screen sharing from Firefox and from OBS (the chosen screen's size and picture), Fedora Media Writer's polkit password prompt and write to a virtual USB stick, and Level-Up Settings (drag-to-arrange in the window with Apply, Keep and the 15-second way back; rotate; Duplicate and Extend; a workspace per screen; a new key pressed in the window; idle times; power mode). Screenshots and logs go to `--out` (default `~/.local/state/level-up-test-vm/desktop`). |
 | `share-test.html` | The page Firefox opens: a click asks to share a screen, then the page writes the shared picture's size and middle color in its title |
 | `obs/` | An OBS profile and scene with one "Screen Capture (PipeWire)" source |
 

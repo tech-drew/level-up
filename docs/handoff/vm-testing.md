@@ -9,7 +9,8 @@ VM `level-up-test` (libvirt session, Fedora Server 45). Never test on the develo
 | `clean-install` | Fresh Fedora Server 45, user `lvtest` |
 | `m1-apps` | + M1 packages |
 | `m2-desktop` | + real M2 one-liner for `lvtest` and `qa-second` |
-| `m3-desktop` | + M3 for both users, second-screen kernel arg, ShellCheck, Firefox/OBS test profiles. **Start M4 here** |
+| `m3-desktop` | + M3 for both users, second-screen kernel arg, ShellCheck, Firefox/OBS test profiles. |
+| `m4-settings` | + M4 (`feature/settings-app` from the e2e bundle) for both users, after the full test run. **Start M5 here** |
 
 `vm.sh revert` loses anything installed after the snapshot.
 
@@ -41,3 +42,7 @@ Long tests (e2e about 10 minutes, desktop about 5): run them in the background, 
 - A check that runs as one user cannot read another user's `/run/user/<uid>`: use `sudo`.
 - tuigreet pre-fills the last user; Esc resets it.
 - swayidle's 5-minute lock can fire during a long test; `vm-desktop.sh` stops it after the lock check and restarts it at the end.
+- Mouse drags: Sway sends no motion to apps for `seat cursor` moves while a button is held. `vm-desktop.sh`'s `mouse_drag` presses and moves the VM's PS/2 mouse through QEMU's monitor (`virsh qemu-monitor-command --hmp 'mouse_set N' / 'mouse_button 1' / 'mouse_move dx dy'`) with flat pointer acceleration.
+- Widget positions in Level-Up Settings: start it with `LEVEL_UP_SETTINGS_DEBUG=<file>`; it writes each marked widget's bounds inside the window (add Sway's window `rect`).
+- A key chord: `virsh send-key --codeset linux KEY_LEFTMETA KEY_Y` (one call presses both).
+- `vm-desktop.sh --only settings` saves its own screen layout through the app (a reload would undo hand-set screens) and stops swayidle while it runs.
