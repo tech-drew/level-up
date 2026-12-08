@@ -1,6 +1,6 @@
 ﻿# Level-Up
 
-**Level-Up** is a themed **Sway** desktop built on a minimal **Fedora Server 45**, using only Fedora's own repositories. One command installs it, and one command (`level-up-theme apply <name>`) changes the colors of the whole desktop. It comes with **Waybar**, **Fuzzel** menus, **Mako** notifications with low-battery alerts, a themed lock screen, screen sharing for Zoom, web calls and OBS, **Alacritty** with **Fastfetch**, **Zsh**, **Tmux**, **Neovim** with **LazyVim**, **btop** and a set of everyday apps.
+**Level-Up** is a themed **Sway** desktop built on a minimal **Fedora Server 45**, using only Fedora's own repositories. One command installs it, and one click (Level-Up Settings > Appearance) or one command (`level-up-theme apply <name>`) changes the colors of the whole desktop, from nine themes; you can pick your own wallpaper and lock-screen picture too. It comes with **Waybar**, **Fuzzel** menus, **Mako** notifications with low-battery alerts, a themed lock screen, screen sharing for Zoom, web calls and OBS, **Alacritty** with **Fastfetch**, **Zsh**, **Tmux**, **Neovim** with **LazyVim**, **btop** and a set of everyday apps.
 
 > **The Sway edition is being built** (version 3.0.0, on the `develop` branch). The older Hyprland edition for Fedora KDE Plasma is kept in the `archive/hyprland` branch and the `v2.3-hyprland-final` tag.
 
