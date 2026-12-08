@@ -44,8 +44,12 @@ while IFS=$'\t' read -r name place wh md; do
     desc[$name]="${md#-}"
 done <<<"$outputs"
 
-labels=()
-for line in "${lines[@]}"; do
+# One entry per choice: <order> TAB <index of the portal's line> TAB <label>.
+# Screens come first, left to right (Screen 1, 2, ...), then windows.
+entries=()
+for k in "${!lines[@]}"; do
+    line="${lines[k]}"
+    order=900
     if [[ "$line" == "Monitor: "* ]]; then
         # xdg-desktop-portal-wlr 0.9: "Monitor: <name> <make model> (<name>)";
         # older ones: "Monitor: <name>".
@@ -53,11 +57,13 @@ for line in "${lines[@]}"; do
         name="${rest%% *}"
         if [[ "$rest" =~ \(([^()]+)\)$ ]]; then name="${BASH_REMATCH[1]}"; fi
         if [[ -n "${num[$name]:-}" ]]; then
+            order="${num[$name]}"
             label="Screen ${num[$name]}"
             [[ -n "${where[$name]:-}" ]] && label+=" (${where[$name]})"
             label+=": $name, ${size[$name]}"
             [[ -n "${desc[$name]}" ]] && label+=", ${desc[$name]}"
         else
+            order=500
             label="Screen: $rest"
         fi
     elif [[ "$line" == "Window: "* ]]; then
@@ -68,11 +74,13 @@ for line in "${lines[@]}"; do
     else
         label="$line"
     fi
-    labels+=("$label")
+    entries+=("$(printf '%04d\t%d\t%s' "$order" "$k" "${label//$'\t'/ }")")
 done
+mapfile -t entries < <(printf '%s\n' "${entries[@]}" | sort -s -t $'\t' -k1,1n)
 
-i="$(printf '%s\n' "${labels[@]}" \
-    | fuzzel --dmenu --index --no-sort --only-match --minimal-lines --width 60 \
+pick="$(printf '%s\n' "${entries[@]}" | cut -f3- \
+    | fuzzel --dmenu --index --only-match --minimal-lines --width 60 \
         --prompt 'Share: ' --placeholder 'Pick a screen to share (Esc: cancel)')" || exit 0
-[[ "$i" =~ ^[0-9]+$ && -n "${lines[i]:-}" ]] || exit 0
-printf '%s\n' "${lines[i]}"
+[[ "$pick" =~ ^[0-9]+$ && -n "${entries[pick]:-}" ]] || exit 0
+k="$(cut -f2 <<<"${entries[pick]}")"
+printf '%s\n' "${lines[k]}"
