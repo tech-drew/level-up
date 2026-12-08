@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Starts a Level-Up Sway session. The login screen (greetd + tuigreet) runs this
+# after you log in. Installed by Level-Up to /usr/local/bin/level-up-session.
+# Sway's log: ${XDG_STATE_HOME:-~/.local/state}/level-up/sway.log (the one before: sway.log.old)
+# When Sway ends, it stops the systemd side of the session (graphical-session.target).
+
+export XDG_CURRENT_DESKTOP=sway
+export XDG_SESSION_DESKTOP=sway
+export XDG_SESSION_TYPE=wayland
+export QT_QPA_PLATFORM="wayland;xcb"
+export _JAVA_AWT_WM_NONREPARENTING=1
+
+case ":$PATH:" in
+    *":$HOME/.local/bin:"*) ;;
+    *) export PATH="$HOME/.local/bin:$PATH" ;;
+esac
+
+state="${XDG_STATE_HOME:-$HOME/.local/state}/level-up"
+mkdir -p "$state"
+[[ -f "$state/sway.log" ]] && mv -f "$state/sway.log" "$state/sway.log.old"
+
+args=()
+# NVIDIA's own driver works with Sway, but Sway wants this flag for it.
+[[ -d /sys/module/nvidia ]] && args+=(--unsupported-gpu)
+
+rc=0
+sway "${args[@]}" > "$state/sway.log" 2>&1 || rc=$?
+
+# Sway has ended: end the desktop session in systemd too (it stops the screen-sharing
+# portals), so the next login starts clean. Sway started it (level-up-session.target).
+systemctl --user stop level-up-session.target graphical-session.target > /dev/null 2>&1
+systemctl --user unset-environment WAYLAND_DISPLAY DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP XDG_SESSION_TYPE \
+    > /dev/null 2>&1
+exit "$rc"

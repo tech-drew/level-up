@@ -1,0 +1,6 @@
+# kanshi: a screen layout for each set of connected screens. Installed by Level-Up.
+# Level-Up Settings (Super+I > Displays) keeps its layouts in the file below.
+# Your own profiles go under it (kanshi uses the first profile that matches the
+# connected screens, so for the same screens the settings app's layout wins).
+# See: man 5 kanshi
+include ~/.config/level-up/settings/kanshi.conf

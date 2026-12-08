@@ -1,11 +1,154 @@
 # Changelog
-## Last Updated: 2025-12-04 21:30 PST
 
 ### Notes:
 - All timestamps are in Pacific Standard Time (PST).
 - Changes made before 2025-09-02 12:00 were grouped into the initial setup entry.
 - Initial development began around July 2025. Early changes from the first couple of months were not consistently documented, as the project was not yet being actively tracked.
 - I'm new to GitHub, Linux, scripting and programming, so this changelog format may evolve as I learn.
+
+## 2026-12-08 12:13 - Version 3.0.0: the Sway edition (release, milestone M6)
+
+Level-Up 3.0.0 replaces the Hyprland edition for Fedora KDE Plasma with a Sway desktop on a minimal Fedora Server 45, installed by one command and built only from Fedora's own repositories. The Hyprland edition is kept in the `archive/hyprland` branch and the `v2.3-hyprland-final` tag. The entries below (M1 to M5) have the details.
+
+### Added:
+- **One-line install** (`setup.sh`, `install.sh`): Fedora packages only, safe to re-run, keeps your edited configs; greetd + tuigreet login; optional NVIDIA driver from RPM Fusion's NVIDIA repository only (M2).
+- **Theme Manager** (`level-up-theme`): three themes that recolor Sway, Waybar, Fuzzel, swaylock, Mako, GTK, Alacritty and btop at once (M1).
+- **Desktop**: Waybar, power menu, window switcher, battery alerts, password prompts (mate-polkit), auto-lock, screenshots, and screen sharing with a picker that names each screen (M3).
+- **Level-Up Settings** (Super+I): displays (drag to arrange, rotate, duplicate), keyboard shortcuts, power modes, lock times (M4), and automatic updates and daily backups of `/home` and `/etc` (M5).
+- Docs: `docs/releasing.md` (how a version reaches `main`); new screenshots in `project-screenshots/`.
+
+### Updated:
+- README (status, screenshots, known limits), `docs/branches.md` (current branches), `docs/post-install-resources.md` (Sway wiki, NVIDIA note); the VPN and SSH guides say they were written for the Hyprland edition.
+
+### Removed:
+- The Hyprland edition's configs (since M1; kept in `archive/hyprland`).
+
+### Verified (VM):
+- `release/v3.0.0` (2e9b0b0) from `clean-install` with the real one-liner from GitHub (`vm-e2e.sh --github release/v3.0.0`): 20/20 for two users; `vm-desktop.sh` 32/32 for each user; `run-in-vm.sh` 93 passed, 1 skipped (NVIDIA names), ShellCheck clean.
+- Not yet: the same one-liner from `main` (after the pull request is merged).
+
+## 2026-12-08 12:09 - Maintenance: automatic updates and backups (milestone M5)
+
+Automatic updates with Fedora's dnf5-automatic, and daily restic backups of `/home` and `/etc`, both switched on the new **Maintenance** page of Level-Up Settings. Design: `docs/maintenance.md`.
+
+### Added:
+- **Automatic updates** (on after install): `dnf5-plugin-automatic` installs the updates it finds once a day and never restarts the machine (`/etc/dnf/automatic.conf.d/50-level-up.conf`).
+- **Backups** (off until you turn them on): `restic` backs up `/home` and `/etc` once a day (`level-up-backup.timer`, `Persistent=true`), encrypted with a random password made on the machine (`/etc/level-up/backup.key`, root only). Caches, the trash and container images are left out; 7 daily, 4 weekly and 12 monthly backups are kept. A missing backup folder (an unplugged drive) is an error, never a new empty backup.
+- `level-up-maintenance` (root helper, `/usr/local/bin`): `status`, `updates on|off`, `backup on|off|folder|now|run|snapshots|restore|key`. Level-Up Settings runs it through `pkexec` with its own polkit action (one password prompt covers five minutes).
+- Level-Up Settings, **Maintenance**: the two switches, the backup folder (Change…), the last backup and Back up now, a warning when the backup is on the same disk; `level-up-settings updates|backup` on the command line.
+- Installer module `maintenance` (between `apps` and `nvidia`). The first install turns automatic updates on; re-runs leave both switches alone.
+- Tests: unit tests for the page's text, and a `maintenance` check in `tests/desktop/vm-desktop.sh` (both switches through the password prompt, Back up now, a restore, the timer firing, a check-only dnf5-automatic run).
+
+### Updated:
+- Docs: `settings-app.md`, `installer.md`, README; the installer's "Continue?" text mentions automatic updates.
+
+### Verified (VM, two screens):
+- From `clean-install`: `vm-e2e.sh` 20/20 (both users); `vm-desktop.sh` 32/32 for `lvtest` and 32/32 for `qa-second` (10 new `maintenance` checks: both switches through the password prompt, Back up now, a restore with the same bytes and owner, the timer firing, a check-only dnf5-automatic run); `run-in-vm.sh` 93 passed, 1 skipped (NVIDIA names), ShellCheck clean.
+- Also by hand: a folder with other files gets a `level-up-backup` folder inside it; an unplugged drive fails the backup with "is the drive connected?" and creates nothing; a backup made with another password is refused; system folders such as `/etc` are refused.
+
+## 2026-12-08 11:23 - Level-Up Settings: displays, keys, power (milestone M4)
+
+A settings app for the Sway desktop, in GJS with GTK 4 and libadwaita (D-004), so it follows the theme. Super+I opens it, or "Level-Up Settings" in the app launcher. Design: `docs/settings-app.md`.
+
+### Added:
+- **Displays**: drag the screens to arrange them (they snap edge to edge, like Windows); resolution, scale, rotation, on/off; Extend or Duplicate (`wl-mirror`, full screen on the other screen); the workspaces each screen holds. Apply asks "Keep these display settings?" and goes back after 15 seconds without an answer.
+- Each layout is saved as a kanshi profile for that set of screens, so it comes back at login, when a screen is plugged in, and after a Sway reload (which resets live screen changes).
+- **Keyboard shortcuts**: every Level-Up key with a plain name; click one and press the new keys (Sway lets the app have the keys while it listens); a taken key can be swapped; Reset puts Level-Up's key back.
+- **Power**: Power saver / Balanced / Performance through power-profiles-daemon's D-Bus API, and the lock and screen-off times.
+- `level-up-settings` command line (displays, workspace, keys, idle, power) using the same code; `level-up-mirror` (start, stop, status of the Duplicate mirror).
+- Packages: `gjs`, `gtk4`, `libadwaita`, `kanshi`, `wl-mirror`, `power-profiles-daemon` (D-021: it requires `/usr/bin/python3` for its `powerprofilesctl` script, which Fedora Server already has; Level-Up uses only the D-Bus API).
+- Tests: GJS unit tests (`tests/settings-app/unit.js`, run by `tests/installer/run.sh`) and a `settings` check in `tests/desktop/vm-desktop.sh` (a real mouse drag in the window, Apply and Keep, the 15-second way back, rotate, Duplicate and Extend, workspace per screen, a new key pressed in the window, idle times, power mode).
+
+### Updated:
+- Sway config: starts kanshi (`exec_always kanshictl reload || kanshi`), reads `~/.config/level-up/settings/sway-*.conf` after `keybindings.conf`, runs swayidle on the app's file, floats the app's window; Super+I opens the app.
+- swayidle's config moved to `~/.config/level-up/settings/swayidle.conf` (written once by the installer, then by the app); `~/.config/swayidle/config` is no longer installed.
+- Installer: `seed_file` (a first copy only); `~/.config/kanshi/config`; the app's launcher entry; after `keybindings.conf` changes, `level-up-settings keys refresh` drops changed keys whose Level-Up key is gone.
+- Docs: `desktop.md` (power, lock and idle), `keybindings.md` (Super+I, changing a key), `installer.md`, README.
+
+### Verified (VM, two screens):
+- From `clean-install`: `vm-e2e.sh` 20/20 (both users); `vm-desktop.sh` 24/24 for `lvtest`, and for `qa-second` 21 + the 11 `settings` checks after a test fix (per-user temporary files); `run-in-vm.sh` 88 passed, 1 skipped (NVIDIA names), ShellCheck clean.
+- Power modes: switching works with the placeholder driver only; the effect on real hardware is unverified.
+
+## 2026-12-08 09:00 - Desktop: bar, menus, alerts, lock and screen sharing (milestone M3)
+
+The Sway desktop gets the everyday pieces: a full Waybar, Fuzzel menus, low-battery alerts, password prompts, lock and idle, Thunar actions, screenshots, and screen sharing of one chosen screen for Zoom, web calls and OBS. Design and reference: `docs/desktop.md`; how to share: `docs/screen-sharing.md`.
+
+### Added:
+- Waybar modules: app launcher, idle inhibitor (keep the screen awake), volume, network, Bluetooth, CPU, memory, brightness, battery and a power button. Battery, brightness and Bluetooth hide on computers that lack them.
+- Fuzzel menus in `bin/`: `level-up-power-menu` (Super+X), `level-up-windows` (Super+Tab), and `level-up-screen-chooser`, the picker that opens when an app asks to share a screen (screens numbered left to right, then windows).
+- `level-up-battery-watch`: Mako alerts at 20, 10 and 5 % while the battery discharges.
+- `level-up-screenshot`: Print (the focused screen) and Super+Shift+S (an area) save to Pictures/Screenshots and copy to the clipboard.
+- Lock and idle with swayidle (`~/.config/swayidle/config`): lock after 5 minutes, screens off after 10, lock before sleep. Full-screen windows keep the screen awake.
+- Password prompts with `mate-polkit` (GTK, so it follows the theme), for example when Fedora Media Writer writes a USB stick.
+- Screen sharing: `xdg-desktop-portal-wlr` and `xdg-desktop-portal-gtk`, with Level-Up's picker; `level-up-session.target` starts systemd's `graphical-session.target`, which the portals need.
+- Thunar: "Open Terminal Here" and "Edit as Text" actions, archives (`thunar-archive-plugin`, File Roller), video thumbnails, phones (`gvfs-mtp`).
+- Super+N and Super+Shift+N close and bring back notifications.
+- Tests: unit tests for the new scripts and configs in `tests/installer/run.sh`; `tests/desktop/vm-desktop.sh`, a live test in the VM with two screens (Firefox and OBS each capture the chosen screen; Media Writer asks for the password through polkit and writes a virtual USB stick); `tests/vm/session.sh` to drive a desktop session in the VM.
+
+### Updated:
+- `level-up-session` stops the systemd side of the session when Sway ends.
+- The brightness keys refresh Waybar. The volume control (`pavucontrol`), Blueman, Media Writer and the portal's file dialog open floating.
+- `README.md`, `docs/installer.md`, `docs/keybindings.md`, `docs/logging-locations-and-troubleshooting.md` and the test READMEs.
+
+### Removed:
+- `docs/hyprland-wayland-screen-capture.md` (Hyprland only); `docs/screen-sharing.md` replaces it.
+
+## 2026-12-07 23:45 - Optional NVIDIA driver (milestone M2)
+
+When the installer finds an NVIDIA graphics card, it asks whether to install NVIDIA's own driver. Not tested on real hardware yet.
+
+### Added:
+- `installer/modules/nvidia.sh`: only with an NVIDIA card and your yes (or `LEVEL_UP_NVIDIA=yes`). Turns on RPM Fusion's `rpmfusion-nonfree-nvidia-driver` repository, and only that one, using Fedora's own definition of it (`fedora-workstation-repositories`). The repository stays on so normal system updates keep the driver matched to new kernels. The first time, it updates the whole system (as RPM Fusion advises), then installs `akmod-nvidia` and `xorg-x11-drv-nvidia-cuda`, builds the driver for the newest kernel, and checks that the computer starts that kernel. With Secure Boot on, it makes the driver's signing key before the build and explains the one-time key enrollment.
+- NVIDIA tests in `tests/installer/run.sh` (a fake PCI bus and fake Secure Boot state). In the test VM, a fake NVIDIA card was used to check that the repository is turned on, the driver installs and builds, a re-run changes nothing, and the VM still starts to the desktop.
+
+### Updated:
+- `install.sh`: modules can ask their questions before anything is installed, so the rest runs unattended.
+- `docs/installer.md`, `INSTALL.md`, `README.md` and `docs/compatibility-and-security-disclaimer.md`: the NVIDIA option and its one extra repository.
+
+## 2026-12-07 23:00 - One-line installer and Sway desktop (milestone M2)
+
+One command now turns a fresh Fedora Server 45 install into the themed Level-Up Sway desktop, using only Fedora's own repositories. Running it again changes nothing. Design: `docs/installer.md`.
+
+### Added:
+- `setup.sh`: the one-line install (`curl ... | bash`). Clones Level-Up into `~/.local/share/level-up` and starts the installer. `LEVEL_UP_REF` picks a branch, tag or commit.
+- `install.sh` and `installer/`: the installer, in modules (packages, fonts, login, desktop, theme, apps). Each step checks first and only changes what is missing. Configs you edited are kept (the new version is saved next to them as `.level-up-new`); other replaced files are backed up to `~/.local/state/level-up/backup/`.
+- Login screen: greetd with tuigreet, starting Sway through `system/level-up-session`.
+- Fonts: Noto, Font Awesome, and the Nerd Fonts "Symbols Only" font (v3.5.1, checksum checked).
+- Base configs in `configs/` for Sway, Waybar, Fuzzel, Mako, Alacritty, GTK 4, Fastfetch, tmux and Zsh. Each one includes its Theme Manager file and sets no colors or fonts of its own.
+- `bin/level-up-fastfetch`: Fastfetch in the theme's colors, shown when a terminal opens.
+- LazyVim as the Neovim setup.
+- `tests/installer/`: unit tests, a package-name check, a test that no home paths or user names are hard-coded, ShellCheck, and an end-to-end test that installs in the test VM and logs in through tuigreet as two different users.
+
+### Updated:
+- `README.md`, `INSTALL.md`, `docs/keybindings.md`, `docs/logging-locations-and-troubleshooting.md`, `docs/acknowledgments.md` and `docs/compatibility-and-security-disclaimer.md` now describe the Sway edition.
+- `theme-manager/bin/level-up-theme`: its Sway config check now runs in a private runtime folder, so it no longer leaves a stray Wayland socket behind.
+
+### Removed:
+- The Hyprland edition files that the Sway configs replace: `configs/hypr/`, `configs/wofi/`, `configs/waybar/config` and its power-menu script, `configs/alacritty/alacritty-colors.toml`, `configs/fastfetch/config.toml`, `scripts/`, the Hyprland, hyprlock and Wofi license notes, and `.gitignore` (it only ignored Hyprland lock files). (These removals landed in the commit that added `setup.sh`.)
+
+## 2026-12-07 21:45 - Theme Manager (Sway Edition, milestone M1)
+
+One command, `level-up-theme apply <name>`, now changes the colors and fonts of Sway, Waybar, Fuzzel, swaylock, Mako, GTK (Thunar), Alacritty and btop, live, with no logout. Design and contract: `docs/theme-manager.md`.
+
+### Added:
+- `themes/level-up/palette.conf` (the original look, from the old Alacritty, Waybar and Wofi colors), `themes/midnight/palette.conf` (dark) and `themes/daylight/palette.conf` (light).
+- `theme-manager/bin/level-up-theme`: the `apply`, `list` and `current` commands. Bash and sed only.
+- `theme-manager/adapters/`: one template and one reload hook per app (8 apps).
+- `tests/theme-manager/`: unit tests, golden files, a live test in a headless Sway session, test configs, and `run-in-vm.sh` to run them all in the test VM.
+- `docs/theme-manager.md`: how it works, the palette keys, how each app includes its theme file, and how to add an app.
+
+### 2026-02-06
+
+| Type        | Issue / Description                                  | Changes Summary                                  |
+|------------|------------------------------------------------------|-------------------------------------------------|
+| Feature    | [#1](https://github.com/tech-drew/level-up/issues/1) Network Widget | Added nm-applet to Waybar and removed the network widget.|
+
+## 2025-12-17 22:30 - nm-applet added to autostart. Removed "network" from waybar tray.
+
+### Updated:
+- `configs/waybar/config` Removed network from the tray.
+- Added nm-applet to `configs/hypr/autostart.conf`.
+
 
 ## 2025-12-04 21:30 - Merged Branch 2.3 and 2.2 together
 

@@ -1,6 +1,8 @@
 ﻿# Level-Up
 
-**Level-Up** is a customizable desktop environment built on **Fedora KDE Plasma Desktop Edition**, featuring **Hyprland** as the dynamic window manager. It comes preconfigured with a curated set of tools and aesthetic customizations, including **Waybar**, **Alacritty**, **Fastfetch**, **Dolphin**, and more.
+**Level-Up** is a themed **Sway** desktop built on a minimal **Fedora Server 45**, using only Fedora's own repositories. One command installs it, and one command (`level-up-theme apply <name>`) changes the colors of the whole desktop. It comes with **Waybar**, **Fuzzel** menus, **Mako** notifications with low-battery alerts, a themed lock screen, screen sharing for Zoom, web calls and OBS, **Alacritty** with **Fastfetch**, **Zsh**, **Tmux**, **Neovim** with **LazyVim**, **btop** and a set of everyday apps.
+
+> **Version 3.0.0 is the Sway edition** for Fedora Server 45. The older Hyprland edition for Fedora KDE Plasma is kept in the `archive/hyprland` branch and the `v2.3-hyprland-final` tag.
 
 > Linux is about making your computer work for you.  
 > This configuration is meant to be a starting point, not a final product. Feel free to try it out, tweak it, and make Level-Up your own.
@@ -17,9 +19,10 @@ Level-Up is fully functional and used as my daily driver, meeting my personal ne
 
 ### Known Limitations
 
-- Screen capture is not currently supported for video recording.
-
-- Some applications may experience GUI issues in Hyprland; these are typically resolved by using a standard Plasma session.
+- Screen sharing works with web calls in Firefox (including Zoom's web client) and OBS, tested in a virtual machine with two screens. Zoom's desktop app is not tested yet ([docs/screen-sharing.md](docs/screen-sharing.md)).
+- Real hardware (laptop brightness, battery alerts, Bluetooth, Wi-Fi, suspend, several monitors, NVIDIA) is not fully tested yet. The optional NVIDIA driver install is not tested on a real NVIDIA card.
+- Power modes (Level-Up Settings) were tested only in a virtual machine, where the computer offers no power controls; their effect on a real laptop is not checked yet.
+- Backups were tested in a virtual machine with a folder on the same disk; backing up to a real USB drive is not tested yet. Automatic updates were tested with a check-only run.
 
 Overall, the system is stable, reliable, and suitable for everyday use.
 
@@ -29,19 +32,15 @@ Updates will be limited while I focus on other projects, though development may 
 
 ## Project Screenshots
 
-Below are some screenshots showcasing **Level-Up** in action:
+Level-Up Settings, the Sway edition's settings app (screenshots from the test virtual machine):
 
-![screenshot 1](project-screenshots/screenshot1.png)  
-_An example of the main user interface._
+![Displays](project-screenshots/sway-settings-displays.png)  
+_Displays: drag the screens into place; after Apply, Level-Up asks whether to keep the change and goes back by itself after 15 seconds._
 
-![screenshot 2](project-screenshots/screenshot2.png)  
-_The Fastfetch and Alacritty customizations in action._
+![Maintenance](project-screenshots/sway-settings-maintenance.png)  
+_Maintenance: automatic updates and daily backups of /home and /etc._
 
-![screenshot 3](project-screenshots/screenshot3.png)  
-_A view of the Wofi application launcher on this system._
-
-![screenshot 4](project-screenshots/screenshot4.png)  
-_A layout with a few applications open in a tiled setup. Dolphin is using the Level-Up-Icon theme, configured through the KDE Icon Settings._
+Screenshots of the earlier Hyprland edition are in the `archive/hyprland` branch.
 
 ---
 
@@ -49,7 +48,13 @@ _A layout with a few applications open in a tiled setup. Dolphin is using the Le
 
 Before proceeding with the installation, please **read the [Compatibility and Security Disclaimer](docs/compatibility-and-security-disclaimer.md)** to ensure that your system meets the necessary requirements and to be aware of any potential issues.
 
-Once you've reviewed the disclaimer, follow the steps in the [INSTALL.md](INSTALL.md) to get started with the installation.
+Once you've reviewed the disclaimer, install Fedora Server 45, then run:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/tech-drew/level-up/main/setup.sh | bash
+```
+
+The full steps are in [INSTALL.md](INSTALL.md); how the installer works is in [docs/installer.md](docs/installer.md).
 
 ---
 
@@ -112,12 +117,12 @@ To maintain a clear, organized project history, follow these guidelines for comm
   - `test` – Adding or updating tests
   - `chore` – Maintenance tasks
 
-- **`scope`** – Optional; the project section affected (e.g., `hyprland`, `waybar`, `install`)  
+- **`scope`** – Optional; the project section affected (e.g., `sway`, `waybar`, `installer`)  
 - **`short description`** – A concise, imperative mood description of the change (e.g., “Add support for Waybar modules”)
 
 ### Examples
 
-- `feat(hyprland): add new workspace navigation keybindings`  
+- `feat(sway): add new workspace navigation keybindings`  
 - `fix(issue/42): resolve Waybar log display bug`  
 - `docs(README): update installation instructions for Fedora 43`  
 - `refactor(alacritty): simplify color scheme configuration`  
@@ -142,12 +147,20 @@ Optional guides and resources are available in the [docs](docs/) folder, includi
 - [INSTALL](INSTALL.md) – Installation instructions for setting up the project.
 - [CHANGELOG](CHANGELOG.md) – Project version history and updates.
 - [Branches Overview](docs/branches.md) – Overview of branches, including their purposes, changes, and related issues.
-- [Logging Locations and Troubleshooting](docs/logging-locations-and-troubleshooting.md) – Guide on where to find logs for the installation process, hyprland, waybar, and troubleshooting tips.
+- [Releasing](docs/releasing.md) – How a version reaches `main` (release branch, VM tests, pull request).
+- [Logging Locations and Troubleshooting](docs/logging-locations-and-troubleshooting.md) – Where the installer and Sway write their logs, and troubleshooting tips.
+- [Installer](docs/installer.md) – How the one-line install works.
+- [Keybindings](docs/keybindings.md) – All the keys.
+- [Desktop](docs/desktop.md) – The bar, menus, notifications, lock, screenshots and screen sharing.
+- [Settings](docs/settings-app.md) – Level-Up Settings (Super+I): displays, keyboard shortcuts, power, updates and backups.
+- [Maintenance](docs/maintenance.md) – automatic updates (dnf5-automatic) and daily backups of /home and /etc (restic), and how to restore.
+- [Screen Sharing](docs/screen-sharing.md) – Zoom, web calls and OBS.
+- [Theme Manager](docs/theme-manager.md) – How themes work.
 - [Post-Install Resources](docs/post-install-resources.md) – Optional tools, drivers, and tweaks.
-- [Fedora KDE Plasma SSH Setup](docs/fedora-kde-plasma-ssh-setup.md) – Optional SSH configuration tips.
+- [Fedora KDE Plasma SSH Setup](docs/fedora-kde-plasma-ssh-setup.md) – Optional SSH configuration tips (written for the Hyprland edition).
 - [Github Private Repo Access Setup](docs/github-private-repo-access-setup.md) – Optional setup guide for private repo access.
 - [Linux Boot Time Optimizations](docs/linux-boot-time-optimizations.md) – Tips for faster boot times.
-- [VPN Private Internet Access Setup](docs/vpn-private-internet-access-setup.md) – Optional VPN configuration guide.
+- [VPN Private Internet Access Setup](docs/vpn-private-internet-access-setup.md) – Optional VPN configuration guide (written for the Hyprland edition).
 - [Acknowledgments](docs/acknowledgments.md) – Credits for referenced open-source projects.
 
 ---

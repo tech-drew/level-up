@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# Level-Up screen-share picker. xdg-desktop-portal-wlr runs this when an app (Zoom,
+# Firefox, OBS) asks to share a screen (chooser_type=dmenu in
+# ~/.config/xdg-desktop-portal-wlr/config).
+#
+# In:  the portal's choices on stdin, one per line ("Monitor: <output> <make model>
+#      (<output>)", "Window: <title> (<id>)").
+# Out: the chosen line, unchanged. Nothing (Esc) means "don't share".
+#
+# Screens are shown with a number from left to right, their place, size and
+# make, so "Screen 2 (right)" is easy to tell apart from "Screen 1 (left)".
+set -euo pipefail
+
+mapfile -t lines
+(( ${#lines[@]} )) || exit 0
+
+# Screens Sway knows, left to right (then top to bottom):
+# <name> TAB <place> TAB <width>x<height> TAB <make model>
+# <place> is left/right (or top/bottom, when stacked) for two screens,
+# left/middle/right for three in a row, else "-". Empty fields are "-" (read
+# would merge two tabs in a row).
+outputs="$(swaymsg -t get_outputs -r 2>/dev/null | jq -r '
+    [ .[] | select(.active) ] | sort_by(.rect.x, .rect.y) as $o
+    | ($o | map(.rect.x) | unique | length) as $cols
+    | ($o | length) as $n
+    | range(0; $n) as $i | $o[$i]
+    | [ .name,
+        (if $n == 2 and $cols == 2 then ["left", "right"][$i]
+         elif $n == 2 then ["top", "bottom"][$i]
+         elif $n == 3 and $cols == 3 then ["left", "middle", "right"][$i]
+         else "-" end),
+        "\(.current_mode.width)x\(.current_mode.height)",
+        ([.make, .model] | map(select(. != null and . != "Unknown" and . != "")) | join(" ") | if . == "" then "-" else . end) ]
+    | @tsv' 2>/dev/null || true)"
+
+declare -A num=() where=() size=() desc=()
+n=0
+while IFS=$'\t' read -r name place wh md; do
+    [[ -n "$name" ]] || continue
+    n=$((n + 1))
+    num[$name]=$n
+    where[$name]="${place#-}"
+    size[$name]="$wh"
+    desc[$name]="${md#-}"
+done <<<"$outputs"
+
+# One entry per choice: <order> TAB <index of the portal's line> TAB <label>.
+# Screens come first, left to right (Screen 1, 2, ...), then windows.
+entries=()
+for k in "${!lines[@]}"; do
+    line="${lines[k]}"
+    order=900
+    if [[ "$line" == "Monitor: "* ]]; then
+        # xdg-desktop-portal-wlr 0.9: "Monitor: <name> <make model> (<name>)";
+        # older ones: "Monitor: <name>".
+        rest="${line#Monitor: }"
+        name="${rest%% *}"
+        if [[ "$rest" =~ \(([^()]+)\)$ ]]; then name="${BASH_REMATCH[1]}"; fi
+        if [[ -n "${num[$name]:-}" ]]; then
+            order="${num[$name]}"
+            label="Screen ${num[$name]}"
+            [[ -n "${where[$name]:-}" ]] && label+=" (${where[$name]})"
+            label+=": $name, ${size[$name]}"
+            [[ -n "${desc[$name]}" ]] && label+=", ${desc[$name]}"
+        else
+            order=500
+            label="Screen: $rest"
+        fi
+    elif [[ "$line" == "Window: "* ]]; then
+        # "Window: <title> (<id>)": the id means nothing to people.
+        rest="${line#Window: }"
+        if [[ "$rest" =~ ^(.*)\ \([^()]+\)$ ]]; then rest="${BASH_REMATCH[1]}"; fi
+        label="Window: $rest"
+    else
+        label="$line"
+    fi
+    entries+=("$(printf '%04d\t%d\t%s' "$order" "$k" "${label//$'\t'/ }")")
+done
+mapfile -t entries < <(printf '%s\n' "${entries[@]}" | sort -s -t $'\t' -k1,1n)
+
+pick="$(printf '%s\n' "${entries[@]}" | cut -f3- \
+    | fuzzel --dmenu --index --only-match --minimal-lines --width 60 \
+        --prompt 'Share: ' --placeholder 'Pick a screen to share (Esc: cancel)')" || exit 0
+[[ "$pick" =~ ^[0-9]+$ && -n "${entries[pick]:-}" ]] || exit 0
+k="$(cut -f2 <<<"${entries[pick]}")"
+printf '%s\n' "${lines[k]}"

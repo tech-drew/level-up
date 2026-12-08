@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Level-Up power menu: Lock, Log out, Suspend, Restart, Shut down, in Fuzzel.
+# Opened with Super+X or the power icon in Waybar.
+set -euo pipefail
+
+lock_conf="${XDG_CONFIG_HOME:-$HOME/.config}/level-up/theme/swaylock.conf"
+choices=("Lock" "Log out" "Suspend" "Restart" "Shut down")
+
+i="$(printf '%s\n' "${choices[@]}" \
+    | fuzzel --dmenu --index --no-sort --only-match --minimal-lines --width 20 --prompt 'Power: ')" \
+    || exit 0
+[[ "$i" =~ ^[0-9]+$ ]] || exit 0
+
+case "${choices[i]:-}" in
+    "Lock")      exec swaylock -f -C "$lock_conf" ;;
+    "Log out")   exec swaymsg exit ;;
+    "Suspend")   exec systemctl suspend ;;
+    "Restart")   exec systemctl reboot ;;
+    "Shut down") exec systemctl poweroff ;;
+esac

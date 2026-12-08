@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Level-Up low-battery alerts. Sway starts this; it stops when Sway stops.
+# While the battery discharges it checks every minute and shows a notification
+# (Mako) once at each level: 20 % (normal), 10 % and 5 % (critical, stays until
+# dismissed). Charging resets the levels and closes a critical notice.
+# Without a battery it shows nothing.
+#
+# Environment (for tests): LU_POWER_SUPPLY_ROOT (default /sys/class/power_supply),
+# LU_BATTERY_INTERVAL (seconds, default 60).
+set -uo pipefail
+
+root="${LU_POWER_SUPPLY_ROOT:-/sys/class/power_supply}"
+interval="${LU_BATTERY_INTERVAL:-60}"
+levels=(20 10 5)
+shown=100   # the lowest level already announced in this discharge
+note_id=""
+
+# Prints "<percent> <discharging 0|1>" for the system's batteries, or nothing.
+# Batteries of mice and keyboards (scope "Device") are left out.
+read_battery() {
+    local d type scope cap status sum=0 n=0 dis=0
+    for d in "$root"/*; do
+        [[ -r "$d/type" ]] || continue
+        type="$(< "$d/type")"
+        [[ "$type" == Battery ]] || continue
+        scope=""
+        [[ -r "$d/scope" ]] && scope="$(< "$d/scope")"
+        [[ "$scope" == Device ]] && continue
+        [[ -r "$d/capacity" ]] || continue
+        cap="$(< "$d/capacity")"
+        [[ "$cap" =~ ^[0-9]+$ ]] || continue
+        status=""
+        [[ -r "$d/status" ]] && status="$(< "$d/status")"
+        [[ "$status" == Discharging ]] && dis=1
+        sum=$((sum + cap)); n=$((n + 1))
+    done
+    (( n )) && printf '%s %s\n' "$((sum / n))" "$dis"
+}
+
+notify() {
+    local urgency="$1" title="$2" body="$3" icon="$4" args
+    args=(-a Level-Up -u "$urgency" -i "$icon" -p)
+    [[ -n "$note_id" ]] && args+=(-r "$note_id")
+    note_id="$(notify-send "${args[@]}" "$title" "$body" 2>/dev/null)" || note_id=""
+}
+
+check() {
+    local pct dis level hit
+    read -r pct dis < <(read_battery) || return 0
+    [[ -n "${pct:-}" ]] || return 0
+    if (( ! dis )); then
+        if (( shown < 100 )) && [[ -n "$note_id" ]]; then
+            makoctl dismiss -n "$note_id" >/dev/null 2>&1 || true
+        fi
+        shown=100
+        note_id=""
+        return 0
+    fi
+    # The lowest level reached and not yet announced (only that one is shown).
+    hit=""
+    for level in "${levels[@]}"; do
+        if (( pct <= level && level < shown )); then hit=$level; fi
+    done
+    [[ -n "$hit" ]] || return 0
+    shown=$hit
+    case $hit in
+        20) notify normal "Battery low" "$pct % left." battery-low-symbolic ;;
+        10) notify critical "Battery very low" "$pct % left. Plug in soon." battery-caution-symbolic ;;
+        *)  notify critical "Battery almost empty" "$pct % left. Plug in now, or save your work." battery-empty-symbolic ;;
+    esac
+}
+
+while :; do
+    check
+    sleep "$interval"
+    # Sway is gone (logged out): stop.
+    if [[ -n "${SWAYSOCK:-}" && ! -S "$SWAYSOCK" ]]; then exit 0; fi
+done

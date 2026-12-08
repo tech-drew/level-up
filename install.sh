@@ -1,199 +1,137 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# Level-Up installer: turns Fedora Server 45 into the Level-Up Sway desktop.
+# Usually started by setup.sh (the one-line install). Safe to run again at any time.
+# Design: docs/installer.md
+#
+# Usage: install.sh [--only <module,...>] [--list] [--help]
+#   --only    run just these modules, in the usual order
+#   --list    print the modules in order and stop
+#
+# Settings: LEVEL_UP_YES=1 (do not ask to continue), LEVEL_UP_NVIDIA=yes|no
+set -Eeuo pipefail
 
-set -euo pipefail
+LEVEL_UP_ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+export LEVEL_UP_ROOT
+# shellcheck source=installer/lib.sh
+source "$LEVEL_UP_ROOT/installer/lib.sh"
 
-# --- Setup logging ---
-LOG_DIR="$HOME/.local/share/level-up/logs/install"
-mkdir -p "$LOG_DIR"
-LOG_FILE="$LOG_DIR/install-session-$(date --utc +"%Y-%m-%d_%H-%M-%S").log"
-exec > >(tee -a "$LOG_FILE") 2>&1
+MODULES=(packages fonts login desktop theme apps maintenance nvidia)
 
-log_message() {
-    local timestamp=$(date --utc +"%Y-%m-%dT%H:%M:%S.%3NZ")
-    echo "[$timestamp] [$2] [$(basename "$0")] $1"
+usage() { sed -n '2,10p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+
+main() {
+    local only="" m selected=() rev
+    while (( $# )); do
+        case "$1" in
+            --only) only="${2:?--only needs a module list}"; shift 2 ;;
+            --list) printf '%s\n' "${MODULES[@]}"; return 0 ;;
+            -h|--help) usage; return 0 ;;
+            *) usage >&2; die "unknown option: $1" ;;
+        esac
+    done
+    for m in "${MODULES[@]}"; do
+        if [[ -z "$only" || ",$only," == *",$m,"* ]]; then selected+=("$m"); fi
+    done
+    if [[ -n "$only" ]]; then
+        for m in ${only//,/ }; do
+            [[ " ${MODULES[*]} " == *" $m "* ]] || die "no module '$m' (see --list)"
+        done
+    fi
+
+    check_not_root
+    check_os
+    confirm
+
+    mkdir -p "$LU_STATE"
+    LU_LOG="$LU_STATE/install-$LU_RUN_ID.log"
+    : > "$LU_LOG"
+    prune_logs
+    rev="$(git -C "$LEVEL_UP_ROOT" describe --always --dirty 2>/dev/null || echo unknown)"
+    say "Level-Up installer ($rev), as $(id -un)"
+    say "Log: $(pretty "$LU_LOG")"
+
+    trap 'on_error $LINENO "$BASH_COMMAND"' ERR
+    trap sudo_stop EXIT
+
+    for m in "${selected[@]}"; do
+        # shellcheck source=/dev/null
+        source "$LEVEL_UP_ROOT/installer/modules/$m.sh"
+    done
+    # Questions first (a module may define ask_<name>), so the rest runs unattended.
+    for m in "${selected[@]}"; do
+        if declare -F "ask_$m" >/dev/null; then "ask_$m"; fi
+    done
+    sudo_start
+
+    for m in "${selected[@]}"; do
+        header "$m"
+        "mod_$m"
+    done
+
+    summary
 }
 
-log_message "Starting Resilient Installation (v8 - SWWW & GUI-Utils Patch)" "INFO"
+# Ask to continue, reading the answer from the terminal (stdin may be a pipe).
+confirm() {
+    [[ "${LEVEL_UP_YES:-}" == 1 ]] && return 0
+    local answer=""
+    if ! { exec 3</dev/tty; } 2>/dev/null; then
+        die "no terminal to ask on. To install anyway, set LEVEL_UP_YES=1."
+    fi
+    cat <<'EOF'
 
-error_handler() {
-    log_message "Error in command: '${BASH_COMMAND}' with exit code: $?" "ERROR"
+Level-Up will set up its Sway desktop on this machine:
+  - install Fedora packages (desktop, terminal tools, apps) with sudo
+  - make greetd + tuigreet the login screen and boot to it
+  - make Zsh your login shell
+  - turn on automatic updates (Fedora's dnf5-automatic); backups stay off until
+    you turn them on in Level-Up Settings
+  - write its configs in ~/.config (any file of yours it replaces is backed up
+    to ~/.local/state/level-up/backup/)
+Only Fedora's own repositories are used.
+
+EOF
+    read -r -u 3 -p "Continue? [y/N] " answer || true
+    exec 3<&-
+    [[ "$answer" =~ ^[Yy]([Ee][Ss])?$ ]] || die "stopped; nothing was changed."
+    export LEVEL_UP_YES=1
+}
+
+# Keep the newest 10 install logs.
+prune_logs() {
+    local logs=() i
+    shopt -s nullglob
+    logs=("$LU_STATE"/install-*.log)
+    shopt -u nullglob
+    for (( i = 0; i < ${#logs[@]} - 10; i++ )); do rm -f "${logs[$i]}"; done
+}
+
+on_error() {
+    trap - ERR
+    log "ERROR at line $1: $2"
+    printf '\nlevel-up: stopped at an error (line %s: %s).\nFull log: %s\n' \
+        "$1" "$2" "$(pretty "$LU_LOG")" >&2
     exit 1
 }
-trap error_handler ERR
 
-# --- Security disclaimer ---
-echo "==> SECURITY DISCLAIMER"
-echo "The Level-Up install script requires sudo permissions..."
-read -r -p "Do you want to continue with these changes? (y/n): " CONFIRM
-if [[ ! "$CONFIRM" =~ ^[Yy]$ ]]; then exit 1; fi
-
-sudo -v
-while true; do sudo -n true; sleep 60; kill -0 "$$" || exit; done 2>/dev/null &
-
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-
-###############################################################################
-# --- 1. Repository & Mirror Cleanup ---
-###############################################################################
-
-echo "==> 1. Cleaning up mirrors and setting up repos"
-sudo dnf clean metadata || true
-# Using solopasha for reliable swww and hyprland-guiutils on Fedora 44
-sudo dnf copr enable solopasha/hyprland -y
-
-###############################################################################
-# --- 2. Install Packages (Resilient Mode) ---
-###############################################################################
-
-echo "==> 2. Installing Packages"
-PACKAGES=(
-    # Core system / seat / display stack
-    seatd libseat-devel libdisplay-info
-
-    # Hyprland core + session tooling
-    hyprland hyprland-qt-support hyprland-guiutils
-    hyprlock hypridle swww uwsm
-
-    # XDG / Wayland integration
-    xdg-desktop-portal xdg-desktop-portal-hyprland
-
-    # Audio stack (PipeWire)
-    pipewire wireplumber pavucontrol
-
-    # Network
-    network-manager-applet
-
-    # Terminal / shell utilities
-    alacritty btop fastfetch wl-clipboard
-
-    # Desktop / bar / launcher
-    waybar wofi
-
-    # Screenshot / screen tools
-    grim slurp
-
-    # Graphics / apps
-    gimp virt-manager
-
-    # Qt theming support
-    qt5ct qt6ct
-)
-
-sudo dnf install -y "${PACKAGES[@]}" --allowerasing --skip-broken --skip-unavailable
-
-###############################################################################
-# --- 3. Create Config & Icon Directories ---
-###############################################################################
-
-echo "==> 3. Creating directories"
-CONFIG_DIRS=(
-    "$HOME/.config/alacritty" "$HOME/.config/fastfetch"
-    "$HOME/.config/hypr" "$HOME/.config/waybar"
-    "$HOME/.config/wofi" "$HOME/.config/qt5ct" "$HOME/.config/qt6ct"
-    "$HOME/.local/share/icons/level-up-icon-theme"
-    "$HOME/Pictures" "$HOME/level-up/scripts"
-)
-for dir in "${CONFIG_DIRS[@]}"; do
-    mkdir -p "$dir"
-done
-
-###############################################################################
-# --- 4. Install Level-Up Theme (Icons) ---
-###############################################################################
-
-echo "==> 4. Extracting Level-Up Icon Theme"
-ICON_TAR="$HOME/level-up/themes/level-up-icon-theme.tar.gz"
-ICON_DEST="$HOME/.local/share/icons/level-up-icon-theme"
-
-if [[ -f "$ICON_TAR" ]]; then
-    tar -xzf "$ICON_TAR" -C "$ICON_DEST"
-    echo "    [+] Icons extracted successfully."
-else
-    echo "    [!] Warning: Icon theme tarball not found at $ICON_TAR"
-fi
-
-###############################################################################
-# --- 5. Copy Config and Patch Logic ---
-###############################################################################
-
-echo "==> 5. Copying configurations and patching files"
-CONFIG_MAP=("alacritty" "fastfetch" "waybar" "wofi")
-for cfg in "${CONFIG_MAP[@]}"; do
-    SRC="$SCRIPT_DIR/configs/$cfg/"
-    DEST="$HOME/.config/$cfg/"
-    if [[ -d "$SRC" ]]; then
-        cp -rv "$SRC"* "$DEST"
+summary() {
+    local n
+    say ""
+    if (( LU_CHANGES == 0 )); then
+        say "Done: 0 changes. Everything was already up to date."
+    else
+        say "Done: $LU_CHANGES change(s)."
     fi
-done
-
-cp -rv "$SCRIPT_DIR/scripts/"* "$HOME/level-up/scripts/" || true
-
-HYPR_CONF="$HOME/.config/hypr/hyprland.conf"
-if [[ -f "$HYPR_CONF" ]]; then
-    # Patch 1: windowrulev2 syntax fix
-    sed -i 's/windowrule = nofocus/windowrulev2 = nofocus/g' "$HYPR_CONF"
-
-    # Patch 2: Inject Dark Mode Env Variables for Qt Apps (Dolphin fix)
-    if ! grep -q "QT_QPA_PLATFORMTHEME" "$HYPR_CONF"; then
-        sed -i '1i env = QT_QPA_PLATFORMTHEME,qt5ct' "$HYPR_CONF"
-        sed -i '2i env = QT_QPA_PLATFORMTHEME,qt6ct' "$HYPR_CONF"
+    if (( ${#LU_NOTES[@]} )); then
+        say ""
+        say "Please read:"
+        for n in "${LU_NOTES[@]}"; do say "  - $n"; done
     fi
-
-    # Patch 3: Force GTK Dark Theme and Icon Theme via gsettings
-    if ! grep -q "prefer-dark" "$HYPR_CONF"; then
-        echo "exec-once = gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'" >> "$HYPR_CONF"
-        echo "exec-once = gsettings set org.gnome.desktop.interface icon-theme 'level-up-icon-theme'" >> "$HYPR_CONF"
+    if ! pgrep -u "$(id -u)" -x sway >/dev/null; then
+        say ""
+        say "Next: restart to get the Level-Up login screen:  sudo systemctl reboot"
     fi
+    say "Log: $(pretty "$LU_LOG")"
+}
 
-    # Patch 4: Screenshot Bind (Super+Shift+S)
-    if ! grep -q "grim -g" "$HYPR_CONF"; then
-        echo -e '\n# Screenshot Bind\nbind = SUPER SHIFT, S, exec, grim -g "$(slurp)" - | wl-copy' >> "$HYPR_CONF"
-    fi
-
-    # Patch 5: SWWW Autostart (Replacing hyprpaper logic)[cite: 1]
-    if ! grep -q "swww-daemon" "$HYPR_CONF"; then
-        echo "exec-once = swww-daemon" >> "$HYPR_CONF"
-        echo "exec-once = swww img $HOME/Pictures/level-up.png --transition-type simple" >> "$HYPR_CONF"
-    fi
-fi
-
-###############################################################################
-# --- 6. System Binary and Session Setup ---
-###############################################################################
-
-echo "==> 6. Setting up system binaries"
-WAYBAR_DEST="/usr/local/bin/launch-waybar-with-logging.sh"
-LOGGING_DEST="/usr/local/bin/logging.sh"
-
-cp -v "$SCRIPT_DIR/configs/hypr/"* "$HOME/.config/hypr/" || true
-sudo cp "$SCRIPT_DIR/scripts/launch-waybar-with-logging.sh" "$WAYBAR_DEST" || true
-sudo cp "$SCRIPT_DIR/scripts/logging.sh" "$LOGGING_DEST" || true
-sudo chmod 755 "$WAYBAR_DEST" "$LOGGING_DEST" 2>/dev/null || true
-
-echo "==> 7. Finalizing Login Session Entry"
-DESKTOP_ENTRY="/usr/share/wayland-sessions/level-up.desktop"
-sudo bash -c "cat > '$DESKTOP_ENTRY'" <<EOF
-[Desktop Entry]
-Name=Level-Up
-Comment=Launch Level-Up Hyprland session
-Exec=start-hyprland-uswm
-Type=Application
-DesktopNames=Hyprland
-EOF
-
-if ! grep -q "Custom green prompt" "$HOME/.bashrc"; then
-    {
-        echo -e '\n# Custom green prompt'
-        echo 'GREEN="\[\e[38;5;38m\]"'
-        echo 'RESET="\[\e[0m\]"'
-        echo 'PS1="${GREEN}\u@\h${RESET}:\w\$ "'
-    } >> "$HOME/.bashrc"
-fi
-
-echo "----------------------------------------------------------------"
-echo "    [!] Installation Complete!"
-echo "    [!] Wallpaper Engine: swww (Installed & Configured)"
-echo "    [!] GUI Utils: Added (Warnings cleared)"
-echo "    [!] Icons: level-up-icon-theme (Applied via gsettings)"
-echo "----------------------------------------------------------------"
-log_message "Installation complete!" "INFO"
+main "$@"

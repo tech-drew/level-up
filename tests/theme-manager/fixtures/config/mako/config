@@ -1,0 +1,5 @@
+# Test-only Mako config. The include is the wiring line; layout follows.
+include=~/.config/level-up/theme/mako.conf
+border-size=3
+width=360
+default-timeout=0

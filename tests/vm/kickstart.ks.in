@@ -1,0 +1,40 @@
+# Kickstart for the Level-Up test VM (Fedora Server 45, unattended).
+# tests/vm/vm.sh fills in @VM_USER@, @VM_HOSTNAME@ and @SSH_PUBKEY@.
+# TEST ONLY: the test user gets passwordless sudo so scripts can run
+# unattended. Never use this file for a real install.
+
+text
+lang en_US.UTF-8
+keyboard us
+timezone America/Los_Angeles --utc
+
+network --bootproto=dhcp --hostname=@VM_HOSTNAME@ --activate
+url --mirrorlist=https://mirrors.fedoraproject.org/mirrorlist?repo=fedora-45&arch=x86_64
+repo --name=updates --mirrorlist=https://mirrors.fedoraproject.org/mirrorlist?repo=updates-released-f45&arch=x86_64
+
+# Plain (non-Btrfs) layout like a default Fedora Server: LVM + XFS
+zerombr
+clearpart --all --initlabel --disklabel=gpt
+autopart --type=lvm
+bootloader --timeout=1
+
+rootpw --lock
+user --name=@VM_USER@ --groups=wheel
+sshkey --username=@VM_USER@ "@SSH_PUBKEY@"
+
+firewall --enabled --service=ssh
+selinux --enforcing
+services --enabled=sshd
+
+%packages
+@^server-product-environment
+%end
+
+%post --erroronfail
+# No password login for the test user (SSH key only), sudo without a prompt
+usermod -p '*' @VM_USER@
+echo '@VM_USER@ ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/90-level-up-test
+chmod 0440 /etc/sudoers.d/90-level-up-test
+%end
+
+poweroff

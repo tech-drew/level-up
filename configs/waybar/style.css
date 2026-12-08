@@ -1,111 +1,44 @@
-/*
- * Global Styles for Waybar
- */
+/* Level-Up Waybar style: layout only. Colors and fonts come from the theme
+ * (the import below must stay the first line of rules). */
+@import "../level-up/theme/waybar.css";
+
 * {
-    font-family: 'Noto Sans Mono', 'Font Awesome 6 Free', 'Font Awesome 6 Free Solid', 'Font Awesome 6 Brands', monospace;
-    font-size: 20px;
-    font-weight: bold;
-    color: #ffffff;
-}
-
-/* More specific styling to override the global padding on modules */
-#pulseaudio, #battery, #network {
-padding: 0px 5px; /* Reduced padding for a tighter look on these modules */
-}
-
-#pulseaudio .muted {
-font-family: "Font Awesome Free 6";
-font-size: 20px;
-font-weight: bold;
-color: #ffffff;
-}
-
-/*
- * Waybar Window Styling
- */
-window#waybar {
-    background-color: #7b5cff;
-    border-bottom: none;
-    color: #ffffff;
-    transition-property: background-color;
-    transition-duration: 0.5s;
-    opacity: 1;
-    padding: 0 10px;
-}
-
-/* Hidden state for Waybar */
-window#waybar.hidden {
-    opacity: 0.2;
-}
-
-/*
- * Button Styling
- */
-button {
-    box-shadow: none;
     border: none;
     border-radius: 0;
-    background-color: transparent;
-    color: #ffffff;
-    padding: 6px 10px;
+    min-height: 0;
 }
 
-button:hover {
-    background-color: #6a4ee0;
-    box-shadow: none;
-}
-
-/*
- * Workspaces Styling
- */
 #workspaces button {
-padding: 6px 10px;
-background-color: transparent;
-color: #ffffff;
-font-weight: normal;
-border: none;
-border-radius: 0px;
-}
-
-#workspaces button.active {
-background-color: #663399;
-color: #ffffff;
-font-weight: bold;
-border-radius: 0px;
-}
-
-#workspaces button:hover {
-background-color: #6a4ee0;
-color: #ffffff;
-}
-
-/*
- * Tray Styling
- */
-#tray {
-background-color: #7b5cff;
-color: #ffffff;
-padding: 4px 6px;
-border: none;
-border-radius: 0px;
-}
-
-#tray .tray-icon {
-background-color: transparent;
-padding: 2px;
-margin: 0 4px;
-border-radius: 0px;
-}
-
-#tray .tray-icon:hover {
-background-color: #6a4ee0;
-}
-
-/*
- * Custom Module Styling (if any)
- */
-.custom-module {
     padding: 0 10px;
-    background-color: transparent;
-    color: #ffffff;
+}
+
+#custom-launcher,
+#mode,
+#scratchpad,
+#clock,
+#idle_inhibitor,
+#pulseaudio,
+#network,
+#bluetooth,
+#cpu,
+#memory,
+#custom-backlight,
+#battery,
+#tray,
+#custom-power {
+    padding: 0 10px;
+}
+
+#custom-launcher,
+#custom-power {
+    padding: 0 14px;
+}
+
+/* Muted, offline or off: dimmed. */
+#pulseaudio.muted,
+#network.disconnected,
+#network.disabled,
+#bluetooth.off,
+#bluetooth.disabled {
+    opacity: 0.6;
 }
