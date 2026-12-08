@@ -6,6 +6,26 @@
 - Initial development began around July 2025. Early changes from the first couple of months were not consistently documented, as the project was not yet being actively tracked.
 - I'm new to GitHub, Linux, scripting and programming, so this changelog format may evolve as I learn.
 
+## 2026-12-08 12:13 - Version 3.0.0: the Sway edition (release, milestone M6)
+
+Level-Up 3.0.0 replaces the Hyprland edition for Fedora KDE Plasma with a Sway desktop on a minimal Fedora Server 45, installed by one command and built only from Fedora's own repositories. The Hyprland edition is kept in the `archive/hyprland` branch and the `v2.3-hyprland-final` tag. The entries below (M1 to M5) have the details.
+
+### Added:
+- **One-line install** (`setup.sh`, `install.sh`): Fedora packages only, safe to re-run, keeps your edited configs; greetd + tuigreet login; optional NVIDIA driver from RPM Fusion's NVIDIA repository only (M2).
+- **Theme Manager** (`level-up-theme`): three themes that recolor Sway, Waybar, Fuzzel, swaylock, Mako, GTK, Alacritty and btop at once (M1).
+- **Desktop**: Waybar, power menu, window switcher, battery alerts, password prompts (mate-polkit), auto-lock, screenshots, and screen sharing with a picker that names each screen (M3).
+- **Level-Up Settings** (Super+I): displays (drag to arrange, rotate, duplicate), keyboard shortcuts, power modes, lock times (M4), and automatic updates and daily backups of `/home` and `/etc` (M5).
+- Docs: `docs/releasing.md` (how a version reaches `main`); new screenshots in `project-screenshots/`.
+
+### Updated:
+- README (status, screenshots, known limits), `docs/branches.md` (current branches), `docs/post-install-resources.md` (Sway wiki, NVIDIA note); the VPN and SSH guides say they were written for the Hyprland edition.
+
+### Removed:
+- The Hyprland edition's configs (since M1; kept in `archive/hyprland`).
+
+### Verified (VM):
+- VERIFIED
+
 ## 2026-12-08 12:09 - Maintenance: automatic updates and backups (milestone M5)
 
 Automatic updates with Fedora's dnf5-automatic, and daily restic backups of `/home` and `/etc`, both switched on the new **Maintenance** page of Level-Up Settings. Design: `docs/maintenance.md`.

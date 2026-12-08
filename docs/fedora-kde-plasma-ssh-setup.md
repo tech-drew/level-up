@@ -1,5 +1,7 @@
 
 # Setting Up SSH on Fedora KDE Plasma
+> Written for the Hyprland edition on Fedora KDE Plasma. Fedora Server 45, the base of the Sway edition, already has the SSH server installed and running.
+
 These steps install, enable, and configure the SSH server so you can connect securely to your Fedora system.
 
 ## 1. Install the OpenSSH server package
