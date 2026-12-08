@@ -38,7 +38,7 @@ inlib() {
 }
 
 # The files Level-Up ships (installed or run on a user's machine).
-SHIPPED=(setup.sh install.sh installer configs system bin settings-app theme-manager themes docs/installer.md docs/desktop.md docs/screen-sharing.md docs/settings-app.md)
+SHIPPED=(setup.sh install.sh installer configs system bin settings-app theme-manager themes docs/installer.md docs/desktop.md docs/screen-sharing.md docs/settings-app.md docs/maintenance.md)
 
 # ---------------------------------------------------------------- lib.sh
 
@@ -176,7 +176,7 @@ t_refuse_root() {
 t_install_args() {
     local out rc=0
     out="$(bash "$ROOT/install.sh" --list)"
-    [[ "$out" == $'packages\nfonts\nlogin\ndesktop\ntheme\napps\nnvidia' ]] \
+    [[ "$out" == $'packages\nfonts\nlogin\ndesktop\ntheme\napps\nmaintenance\nnvidia' ]] \
         && pass "install.sh --list prints the modules in order" || fail "--list: $out"
     out="$(bash "$ROOT/install.sh" --only nope 2>&1)" || rc=$?
     (( rc != 0 )) && [[ "$out" == *"no module 'nope'"* ]] \
@@ -338,7 +338,7 @@ t_package_names() {
         # shellcheck source=/dev/null
         source "$f"
     done
-    all=("${LU_PKGS_DESKTOP[@]}" "${LU_PKGS_TERMINAL[@]}" "${LU_PKGS_FONTS[@]}" "${LU_PKGS_LOGIN[@]}" "${LU_PKGS_APPS[@]}" "${LU_PKGS_NVIDIA_REPO[@]}" "${LU_PKGS_NVIDIA_SB[@]}")
+    all=("${LU_PKGS_DESKTOP[@]}" "${LU_PKGS_TERMINAL[@]}" "${LU_PKGS_FONTS[@]}" "${LU_PKGS_LOGIN[@]}" "${LU_PKGS_APPS[@]}" "${LU_PKGS_MAINT[@]}" "${LU_PKGS_NVIDIA_REPO[@]}" "${LU_PKGS_NVIDIA_SB[@]}")
     names="$(dnf -q repoquery --qf '%{name} %{repoid}\n' "${all[@]}" 2>/dev/null | sort -u)"
     bad=""
     for p in "${all[@]}"; do
@@ -685,7 +685,7 @@ t_portable() {
 t_shellcheck() {
     if ! have shellcheck; then skip "ShellCheck (not installed)"; return; fi
     if (cd "$ROOT" && shellcheck -x setup.sh install.sh installer/lib.sh installer/modules/*.sh \
-        system/level-up-session bin/level-up-* tests/installer/*.sh tests/vm/session.sh tests/desktop/*.sh); then
+        system/level-up-session system/maintenance/level-up-maintenance bin/level-up-* tests/installer/*.sh tests/vm/session.sh tests/desktop/*.sh); then
         pass "ShellCheck is clean"
     else
         fail "ShellCheck found problems"
