@@ -21,6 +21,9 @@
 #   settings    Level-Up Settings: drag-to-arrange in the window (Apply, Keep, and
 #               going back after 15 s), rotate, Duplicate and Extend, a workspace per
 #               screen, a new key set in the window, idle times, power mode
+#   maintenance Level-Up Settings, Maintenance: the updates and backup switches (password
+#               prompts), "Back up now", a restore, the backup timer firing (a test
+#               drop-in), "level-up-settings updates on", a check-only dnf5-automatic run
 #
 # The screens: left "Virtual-2" 1024x768, solid green; right "Virtual-1" 1280x800.
 # The VM's second screen needs the kernel setting video=Virtual-2:...e (no viewer is
@@ -530,6 +533,107 @@ if want settings; then
     if in_session 'pgrep -x swaynag' >/dev/null; then fail "settings: Sway shows a config error bar (swaynag)"
     else pass "settings: no Sway config errors after all the changes"; fi
     settings_reset
+fi
+
+if want maintenance; then
+    in_session 'pkill -x swayidle || true'
+    if in_session 'pgrep -x swaylock' >/dev/null; then sess unlock "$U"; sleep 2; fi
+    # A clean start: no backup yet (a run for another user may have left one).
+    in_session 'sudo systemctl disable --now level-up-backup.timer 2>/dev/null
+        sudo rm -rf /var/lib/level-up/backup /var/lib/level-up/backup-status.json /etc/level-up/backup.conf /etc/level-up/backup.key
+        sudo systemctl enable --now dnf5-automatic.timer 2>/dev/null; true'
+    st="$(in_session 'level-up-maintenance status | jq -c "[.updates.installed, .backup.installed, .backup.enabled, .backup.folder]"')"
+    if [[ "$st" == '[true,true,false,null]' ]]; then
+        pass "maintenance: dnf5-automatic and the backup units are installed; backups start off"
+    else
+        fail "maintenance: status after install: $st"
+    fi
+    poll_prompt() { wait_in "${1:-20}" 'swaymsg -t get_tree | grep -q "\"polkit-mate-authentication-agent-1\""'; }
+    in_session 'pkill -f "[s]ettings-app/main.js" || true'; sleep 1
+    settings_open maintenance
+    if wait_at maintenance:updates >/dev/null; then
+        sleep 1
+        shot maintenance-page.png
+        # Updates off with the switch in the window: a password prompt first.
+        click_at maintenance:updates
+        if poll_prompt; then
+            sleep 1
+            shot maintenance-polkit.png
+            sess password "$U"
+            if wait_in 20 '[ "$(systemctl is-enabled dnf5-automatic.timer)" = disabled ]'; then
+                pass "maintenance: the updates switch turns dnf5-automatic.timer off after a password prompt (maintenance-polkit.png)"
+            else
+                fail "maintenance: dnf5-automatic.timer still $(in_session 'systemctl is-enabled dnf5-automatic.timer')"
+            fi
+        else
+            shot maintenance-no-prompt.png
+            fail "maintenance: no password prompt for the updates switch (maintenance-no-prompt.png)"
+        fi
+        # Backups on with the switch: the same window within 5 minutes asks no more.
+        click_at maintenance:backup
+        if poll_prompt 4; then sleep 1; sess password "$U"; fi
+        if wait_in 30 '[ "$(systemctl is-enabled level-up-backup.timer)" = enabled ] && sudo test -f /var/lib/level-up/backup/config'; then
+            pass "maintenance: the backup switch makes an encrypted backup in /var/lib/level-up/backup and starts the daily timer"
+        else
+            fail "maintenance: backups not on: $(in_session 'systemctl is-enabled level-up-backup.timer; level-up-maintenance status | jq -c .backup')"
+        fi
+        # Back up now, from the window.
+        in_session "head -c 300000 /dev/urandom | base64 > ~/lu-m5-$U.txt"
+        t0="$(in_session 'date +%s')"
+        click_at maintenance:now
+        if poll_prompt 4; then sleep 1; sess password "$U"; fi
+        if wait_in 120 "[ \"\$(jq -r 'select(.time >= $t0) | .result' /var/lib/level-up/backup-status.json 2>/dev/null)\" = ok ]"; then
+            sleep 3
+            shot maintenance-backup-done.png
+            pass "maintenance: \"Back up now\" backs up /home and /etc ($(in_session 'jq -r "\"\(.total_files) files, snapshot \(.snapshot)\"" /var/lib/level-up/backup-status.json'); maintenance-backup-done.png)"
+        else
+            shot maintenance-backup-failed.png
+            fail "maintenance: no backup after \"Back up now\": $(in_session 'cat /var/lib/level-up/backup-status.json 2>&1 | tr -d "\n"')"
+        fi
+        in_session 'pkill -f "[s]ettings-app/main.js" || true'
+    else
+        fail "maintenance: the window did not open on Maintenance"
+    fi
+
+    # Restore a deleted file into a new folder: same content, same owner.
+    out="$(in_session "cp ~/lu-m5-$U.txt /tmp/lu-m5-orig-$U; rm ~/lu-m5-$U.txt; sudo rm -rf /var/tmp/lu-restore-$U
+        sudo level-up-maintenance backup restore --path ~/lu-m5-$U.txt --target /var/tmp/lu-restore-$U >/dev/null
+        sudo cmp /tmp/lu-m5-orig-$U /var/tmp/lu-restore-$U\$HOME/lu-m5-$U.txt && sudo stat -c %U /var/tmp/lu-restore-$U\$HOME/lu-m5-$U.txt
+        sudo rm -rf /var/tmp/lu-restore-$U /tmp/lu-m5-orig-$U" 2>&1)" || true
+    if [[ "$out" == "$U" ]]; then
+        pass "maintenance: a deleted file comes back from the backup (same bytes, owner $U)"
+    else
+        fail "maintenance: restore: $out"
+    fi
+
+    # The timer starts a backup: a runtime drop-in makes it fire every minute.
+    t1="$(in_session 'date +%s')"
+    in_session 'sudo mkdir -p /run/systemd/system/level-up-backup.timer.d
+        printf "[Timer]\nOnCalendar=\nOnCalendar=*:*:00\nRandomizedDelaySec=0\nPersistent=false\n" | sudo tee /run/systemd/system/level-up-backup.timer.d/test.conf >/dev/null
+        sudo systemctl daemon-reload; sudo systemctl restart level-up-backup.timer'
+    if wait_in 150 "[ \"\$(jq -r 'select(.time > $t1) | .result' /var/lib/level-up/backup-status.json 2>/dev/null)\" = ok ]"; then
+        pass "maintenance: level-up-backup.timer starts a backup on time (test drop-in: every minute; $(in_session 'level-up-maintenance status | jq -r .backup.last.snapshots') kept)"
+    else
+        fail "maintenance: the timer did not back up: $(in_session 'systemctl list-timers level-up-backup.timer --no-pager | head -2 | tail -1; cat /var/lib/level-up/backup-status.json | tr -d "\n"')"
+    fi
+    in_session 'sudo rm -rf /run/systemd/system/level-up-backup.timer.d; sudo systemctl daemon-reload; sudo systemctl restart level-up-backup.timer' || true
+
+    # Updates back on from the command line (another password prompt), then a check-only run.
+    in_session "swaymsg -q exec 'level-up-settings updates on > /tmp/lu-maint-$U 2>&1'"
+    if poll_prompt; then sleep 1; sess password "$U"; fi
+    if wait_in 20 '[ "$(systemctl is-enabled dnf5-automatic.timer)" = enabled ]'; then
+        pass "maintenance: \"level-up-settings updates on\" turns automatic updates back on ($(in_session "head -n1 /tmp/lu-maint-$U"))"
+    else
+        fail "maintenance: updates on: $(in_session "cat /tmp/lu-maint-$U")"
+    fi
+    if in_session 'sudo dnf5 automatic --no-downloadupdates --no-installupdates' > "$OUT/dnf5-automatic-check.txt" 2>&1; then
+        pass "maintenance: dnf5-automatic reads Level-Up's settings and checks for updates (dnf5-automatic-check.txt)"
+    else
+        fail "maintenance: dnf5-automatic check failed (see $OUT/dnf5-automatic-check.txt)"
+    fi
+    # Back to the installer's state: backups off and none made.
+    in_session "rm -f ~/lu-m5-$U.txt /tmp/lu-maint-$U; sudo systemctl disable --now level-up-backup.timer 2>/dev/null
+        sudo rm -rf /var/lib/level-up/backup /var/lib/level-up/backup-status.json /etc/level-up/backup.conf /etc/level-up/backup.key; true"
 fi
 
 # ---------------------------------------------------------------- end
