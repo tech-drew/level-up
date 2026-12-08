@@ -1,0 +1,2 @@
+/* Test-only GTK 4 user style. The import is the wiring line. */
+@import url("../level-up/theme/gtk4.css");

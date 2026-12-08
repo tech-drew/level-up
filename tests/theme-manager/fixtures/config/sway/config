@@ -1,0 +1,11 @@
+# Test-only Sway config for the Theme Manager live test (tests/theme-manager/live.sh).
+# It shows the one wiring line every Sway config needs: the include below.
+include ../level-up/theme/sway.conf
+
+default_border normal 3
+gaps inner 10
+gaps outer 30
+output HEADLESS-1 resolution 1920x1080 position 0,0
+
+exec waybar
+exec mako

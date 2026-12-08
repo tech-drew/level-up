@@ -6,6 +6,17 @@
 - Initial development began around July 2025. Early changes from the first couple of months were not consistently documented, as the project was not yet being actively tracked.
 - I'm new to GitHub, Linux, scripting and programming, so this changelog format may evolve as I learn.
 
+## 2026-12-07 21:45 - Theme Manager (Sway Edition, milestone M1)
+
+One command, `level-up-theme apply <name>`, now changes the colors and fonts of Sway, Waybar, Fuzzel, swaylock, Mako, GTK (Thunar), Alacritty and btop, live, with no logout. Design and contract: `docs/theme-manager.md`.
+
+### Added:
+- `themes/level-up/palette.conf` (the original look, from the old Alacritty, Waybar and Wofi colors), `themes/midnight/palette.conf` (dark) and `themes/daylight/palette.conf` (light).
+- `theme-manager/bin/level-up-theme`: the `apply`, `list` and `current` commands. Bash and sed only.
+- `theme-manager/adapters/`: one template and one reload hook per app (8 apps).
+- `tests/theme-manager/`: unit tests, golden files, a live test in a headless Sway session, test configs, and `run-in-vm.sh` to run them all in the test VM.
+- `docs/theme-manager.md`: how it works, the palette keys, how each app includes its theme file, and how to add an app.
+
 ### 2026-02-06
 
 | Type        | Issue / Description                                  | Changes Summary                                  |

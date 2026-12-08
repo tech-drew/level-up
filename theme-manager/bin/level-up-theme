@@ -1,0 +1,324 @@
+#!/usr/bin/env bash
+# level-up-theme: switch the Level-Up desktop theme, live, with no logout.
+# Design and contract: docs/theme-manager.md
+#
+# Usage:
+#   level-up-theme apply [--no-reload] <name>   Apply a theme and reload running apps
+#   level-up-theme list                         List themes; * marks the current one
+#   level-up-theme current                      Print the current theme's name
+#   level-up-theme help
+#
+# Exit codes: 0 done; 1 error, nothing changed; 2 applied, but a live reload failed.
+set -euo pipefail
+shopt -s nullglob
+
+PROG="level-up-theme"
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+OUT_DIR="$CONFIG_HOME/level-up/theme"
+USER_THEMES="$CONFIG_HOME/level-up/themes"
+if [[ -z "${LEVEL_UP_ROOT:-}" ]]; then
+    LEVEL_UP_ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../.." && pwd)"
+fi
+SHIPPED_THEMES="$LEVEL_UP_ROOT/themes"
+ADAPTERS="$LEVEL_UP_ROOT/theme-manager/adapters"
+WALLPAPERS="$LEVEL_UP_ROOT/wallpapers"
+
+TEXT_KEYS=(name gtk_scheme wallpaper font_mono font_ui font_size)
+COLOR_KEYS=(bg bg_alt fg fg_dim accent accent_hover accent_active accent_fg
+    urgent warn ok border_active border_inactive
+    color0 color1 color2 color3 color4 color5 color6 color7
+    color8 color9 color10 color11 color12 color13 color14 color15)
+DERIVED_KEYS=(theme wallpaper_file sway_wallpaper swaylock_wallpaper gtk_theme gtk_adwaita_css)
+
+RE_SKIP='^[[:space:]]*(#.*)?$'
+RE_LINE='^([a-z][a-z0-9_]*)=(.*)$'
+RE_COLOR='^#[0-9a-fA-F]{6}$'
+RE_THEME_ID='^[a-z0-9][a-z0-9_-]*$'
+RE_FONT='^[A-Za-z0-9][A-Za-z0-9 ._-]*$'
+RE_NAME='^[A-Za-z0-9][A-Za-z0-9 ._()+-]*$'
+RE_FILE='^[A-Za-z0-9][A-Za-z0-9._-]*$'
+
+declare -A P=()     # the palette being applied
+WORK=""             # temporary render folder
+
+die()  { printf '%s: %s\n' "$PROG" "$*" >&2; exit 1; }
+cleanup() { [[ -n "$WORK" ]] && rm -rf "$WORK"; return 0; }
+trap cleanup EXIT
+
+usage() {
+    sed -n '2,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+}
+
+# Print the folder of theme <id>: your own themes first, then the shipped ones.
+find_theme() {
+    local d
+    for d in "$USER_THEMES/$1" "$SHIPPED_THEMES/$1"; do
+        if [[ -f "$d/palette.conf" ]]; then
+            printf '%s\n' "$d"
+            return 0
+        fi
+    done
+    return 1
+}
+
+# Read palette.conf into P. The file is data: it is parsed, never sourced.
+load_palette() {
+    local file="$1" n=0 line key val
+    P=()
+    while IFS= read -r line || [[ -n "$line" ]]; do
+        n=$((n + 1))
+        line="${line%$'\r'}"
+        [[ "$line" =~ $RE_SKIP ]] && continue
+        [[ "$line" =~ $RE_LINE ]] || die "$file:$n: expected key=value"
+        key="${BASH_REMATCH[1]}"
+        val="${BASH_REMATCH[2]}"
+        val="${val%"${val##*[![:space:]]}"}"
+        [[ -v "P[$key]" ]] && die "$file:$n: '$key' is set twice"
+        P[$key]="$val"
+    done < "$file"
+}
+
+# Check P, normalize colors to lower case, then add the derived keys.
+check_palette() {
+    local file="$1" id="$2" dir key val wp=""
+    dir="$(dirname "$file")"
+    for key in "${DERIVED_KEYS[@]}"; do
+        [[ -v "P[$key]" ]] && die "$file: '$key' is set by the theme manager; remove it"
+    done
+    for key in "${TEXT_KEYS[@]}" "${COLOR_KEYS[@]}"; do
+        [[ -n "${P[$key]:-}" ]] || die "$file: '$key' is missing"
+    done
+    for key in "${!P[@]}"; do
+        val="${P[$key]}"
+        [[ "$val" == *[[:cntrl:]]* ]] && die "$file: '$key' has a control character"
+        if [[ "$val" == \#* ]]; then
+            [[ "$val" =~ $RE_COLOR ]] || die "$file: '$key' must be a color like #1d1d20, not '$val'"
+            P[$key]="${val,,}"
+        fi
+    done
+    for key in "${COLOR_KEYS[@]}"; do
+        [[ "${P[$key]}" =~ $RE_COLOR ]] || die "$file: '$key' must be a color like #1d1d20, not '${P[$key]}'"
+    done
+    [[ "${P[name]}" =~ $RE_NAME ]] || die "$file: 'name' may use letters, digits, spaces and . _ ( ) + - only"
+    [[ "${P[gtk_scheme]}" == dark || "${P[gtk_scheme]}" == light ]] \
+        || die "$file: 'gtk_scheme' must be dark or light"
+    [[ "${P[font_size]}" =~ ^[0-9]{1,2}(\.[0-9]{1,2})?$ ]] || die "$file: 'font_size' must be a number like 11"
+    for key in font_mono font_ui; do
+        [[ "${P[$key]}" =~ $RE_FONT ]] || die "$file: '$key' may use letters, digits, spaces and . _ - only"
+    done
+
+    P[theme]="$id"
+    val="${P[wallpaper]}"
+    if [[ "$val" == \#* ]]; then
+        P[wallpaper_file]=""
+        P[sway_wallpaper]="$val solid_color"
+        P[swaylock_wallpaper]="color=${val#\#}"
+    else
+        [[ "$val" =~ $RE_FILE ]] || die "$file: 'wallpaper' must be a file name (no folders) or a color"
+        for wp in "$dir/$val" "$WALLPAPERS/$val" ""; do
+            [[ -n "$wp" && -f "$wp" ]] && break
+        done
+        [[ -n "$wp" ]] || die "$file: wallpaper '$val' not found in the theme folder or $WALLPAPERS"
+        wp="$(cd "$(dirname "$wp")" && pwd)/$(basename "$wp")"
+        [[ "$wp" == *[\"\\]* ]] && die "wallpaper path must not contain \" or \\: $wp"
+        P[wallpaper_file]="$wp"
+        P[sway_wallpaper]="\"$wp\" fill"
+        P[swaylock_wallpaper]="image=$wp"
+    fi
+    if [[ "${P[gtk_scheme]}" == dark ]]; then
+        P[gtk_theme]="Adwaita-dark"
+        P[gtk_adwaita_css]="gtk-contained-dark.css"
+    else
+        P[gtk_theme]="Adwaita"
+        P[gtk_adwaita_css]="gtk-contained.css"
+    fi
+}
+
+sorted_keys() { printf '%s\n' "${!P[@]}" | LC_ALL=C sort; }
+
+# Escape a value for the right-hand side of a sed s||| command.
+sed_value() {
+    local s="$1"
+    s="${s//\\/\\\\}"
+    s="${s//&/\\&}"
+    s="${s//|/\\|}"
+    printf '%s' "$s"
+}
+
+# One s||| line per placeholder: {{key}}, and for colors {{key.hex}} and {{key.rgb}}.
+write_sed_script() {
+    local key val hex
+    while IFS= read -r key; do
+        val="${P[$key]}"
+        printf 's|{{%s}}|%s|g\n' "$key" "$(sed_value "$val")"
+        if [[ "$val" =~ $RE_COLOR ]]; then
+            hex="${val#\#}"
+            printf 's|{{%s\\.hex}}|%s|g\n' "$key" "$hex"
+            printf 's|{{%s\\.rgb}}|%d, %d, %d|g\n' "$key" "0x${hex:0:2}" "0x${hex:2:2}" "0x${hex:4:2}"
+        fi
+    done < <(sorted_keys)
+}
+
+# Render every adapter template into $WORK/files.
+render() {
+    local script="$WORK/render.sed" tmpl name left
+    local -A made=()
+    write_sed_script > "$script"
+    mkdir "$WORK/files"
+    local templates=("$ADAPTERS"/*/*.tmpl)
+    (( ${#templates[@]} > 0 )) || die "no templates found in $ADAPTERS"
+    for tmpl in "${templates[@]}"; do
+        name="$(basename "$tmpl" .tmpl)"
+        [[ "$name" == palette.conf ]] && die "${tmpl#"$LEVEL_UP_ROOT"/}: palette.conf is reserved"
+        [[ -v "made[$name]" ]] && die "two templates make '$name': ${made[$name]} and ${tmpl#"$LEVEL_UP_ROOT"/}"
+        made[$name]="${tmpl#"$LEVEL_UP_ROOT"/}"
+        sed -f "$script" "$tmpl" > "$WORK/files/$name"
+        if left="$(grep -o '{{[^}]*}}' "$WORK/files/$name" | sort -u | tr '\n' ' ')"; then
+            die "${tmpl#"$LEVEL_UP_ROOT"/}: unknown placeholder(s): $left"
+        fi
+    done
+    {
+        printf '# Level-Up theme "%s" (%s), resolved. Generated by level-up-theme; do not edit.\n' \
+            "${P[name]}" "${P[theme]}"
+        while IFS= read -r name; do
+            printf '%s=%s\n' "$name" "${P[$name]}"
+        done < <(sorted_keys)
+    } > "$WORK/files/palette.conf"
+}
+
+# Let Sway check its file before anything changes (only when Sway is installed).
+# Sway 1.12 starts a backend even for -C; the headless one needs no seat or screen.
+validate() {
+    local log
+    if [[ -f "$WORK/files/sway.conf" ]] && command -v sway >/dev/null 2>&1; then
+        if ! log="$(WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 \
+                XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-$WORK}" \
+                sway -C -c "$WORK/files/sway.conf" 2>&1)"; then
+            die "Sway rejects the generated sway.conf: $(grep -m1 'Error on line' <<<"$log" \
+                || grep -m1 ERROR <<<"$log" || true)"
+        fi
+    fi
+}
+
+# Move changed files into place one by one (atomic renames), palette.conf last.
+# Unchanged files are left alone. Prints how many files changed.
+install_files() {
+    local f name changed=0
+    local -A keep=()
+    mkdir -p "$OUT_DIR"
+    for f in "$WORK/files"/*; do
+        keep[${f##*/}]=1
+    done
+    for f in "$OUT_DIR"/*; do
+        if [[ ! -v "keep[${f##*/}]" ]]; then    # no adapter makes this file any more
+            rm -f "$f"
+            changed=$((changed + 1))
+        fi
+    done
+    for f in "$WORK/files"/*; do
+        name="${f##*/}"
+        [[ "$name" == palette.conf ]] && continue
+        if ! cmp -s "$f" "$OUT_DIR/$name"; then
+            mv -f "$f" "$OUT_DIR/$name"
+            changed=$((changed + 1))
+        fi
+    done
+    if ! cmp -s "$WORK/files/palette.conf" "$OUT_DIR/palette.conf"; then
+        mv -f "$WORK/files/palette.conf" "$OUT_DIR/palette.conf"
+        changed=$((changed + 1))
+    fi
+    printf '%s\n' "$changed"
+}
+
+# Run every adapter's reload.sh. Returns 1 if any of them failed.
+run_hooks() {
+    local hook name out key failed=0
+    local env_args=("LU_THEME_DIR=$OUT_DIR")
+    while IFS= read -r key; do
+        env_args+=("LU_${key^^}=${P[$key]}")
+    done < <(sorted_keys)
+    for hook in "$ADAPTERS"/*/reload.sh; do
+        name="$(basename "$(dirname "$hook")")"
+        if out="$(env "${env_args[@]}" timeout 15 bash "$hook" 2>&1)"; then
+            printf '  %-10s %s\n' "$name" "${out//$'\n'/; }"
+        else
+            printf '  %-10s FAILED: %s\n' "$name" "${out//$'\n'/; }"
+            failed=1
+        fi
+    done
+    return "$failed"
+}
+
+lock() {
+    local dir="${XDG_RUNTIME_DIR:-}"
+    [[ -n "$dir" && -d "$dir" && -w "$dir" ]] || dir="$CONFIG_HOME/level-up"
+    mkdir -p "$dir"
+    command -v flock >/dev/null 2>&1 || return 0
+    exec 9>"$dir/level-up-theme.lock"
+    flock -w 30 9 || die "another level-up-theme apply is still running"
+}
+
+cmd_apply() {
+    local reload=1 id="" arg dir changed
+    for arg in "$@"; do
+        case "$arg" in
+            --no-reload) reload=0 ;;
+            -*) die "unknown option '$arg'" ;;
+            *) [[ -z "$id" ]] || die "apply takes one theme name"; id="$arg" ;;
+        esac
+    done
+    [[ -n "$id" ]] || die "usage: $PROG apply [--no-reload] <name>   (see: $PROG list)"
+    [[ "$id" =~ $RE_THEME_ID ]] || die "bad theme name '$id' (lower-case letters, digits, - and _)"
+    dir="$(find_theme "$id")" || die "no theme named '$id' (see: $PROG list)"
+
+    load_palette "$dir/palette.conf"
+    check_palette "$dir/palette.conf" "$id"
+    lock
+    mkdir -p "$CONFIG_HOME/level-up"
+    WORK="$(mktemp -d "$CONFIG_HOME/level-up/.theme-new.XXXXXX")"
+    render
+    validate
+    changed="$(install_files)"
+    printf 'Applied theme "%s" (%s): %s file(s) changed in %s\n' \
+        "${P[name]}" "$id" "$changed" "$OUT_DIR"
+    if (( reload )); then
+        run_hooks || { echo "$PROG: the theme is applied, but some apps did not reload (see above)" >&2; return 2; }
+    fi
+}
+
+current_id() {
+    [[ -f "$OUT_DIR/palette.conf" ]] || return 1
+    sed -n 's/^theme=//p' "$OUT_DIR/palette.conf" | head -n 1 | grep .
+}
+
+cmd_current() {
+    current_id || die "no theme applied yet (try: $PROG apply level-up)"
+}
+
+cmd_list() {
+    local cur id dir name scheme mark where f
+    local -A seen=()
+    cur="$(current_id || true)"
+    for f in "$USER_THEMES"/*/palette.conf "$SHIPPED_THEMES"/*/palette.conf; do
+        id="$(basename "$(dirname "$f")")"
+        [[ "$id" =~ $RE_THEME_ID && ! -v "seen[$id]" ]] || continue
+        seen[$id]=1
+    done
+    while IFS= read -r id; do
+        [[ -n "$id" ]] || continue
+        dir="$(find_theme "$id")"
+        name="$(sed -n 's/^name=//p' "$dir/palette.conf" | head -n 1)"
+        scheme="$(sed -n 's/^gtk_scheme=//p' "$dir/palette.conf" | head -n 1)"
+        mark=" "; [[ "$id" == "$cur" ]] && mark="*"
+        where=""; [[ "$dir" == "$USER_THEMES/"* ]] && where="  [yours]"
+        printf '%s %-12s %s (%s)%s\n' "$mark" "$id" "${name:-?}" "${scheme:-?}" "$where"
+    done < <(printf '%s\n' "${!seen[@]}" | LC_ALL=C sort)
+}
+
+case "${1:-help}" in
+    apply)   shift; cmd_apply "$@" ;;
+    list)    cmd_list ;;
+    current) cmd_current ;;
+    help|-h|--help) usage ;;
+    *)       usage >&2; exit 1 ;;
+esac
