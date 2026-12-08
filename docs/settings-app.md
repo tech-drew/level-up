@@ -1,12 +1,12 @@
-# Level-Up Settings (design, milestone M4)
+# Level-Up Settings (design, milestones M4 and M5)
 
-A small settings app for the Level-Up desktop: **Displays**, **Keyboard shortcuts** and **Power** (power profiles, lock and screen-off times). GTK 4 + libadwaita in GJS (D-004), so it follows the Level-Up theme through `gtk.css` with no adapter.
+A small settings app for the Level-Up desktop: **Displays**, **Keyboard shortcuts**, **Power** (power profiles, lock and screen-off times) and **Maintenance** (automatic updates and backups, M5: [maintenance.md](maintenance.md)). GTK 4 + libadwaita in GJS (D-004), so it follows the Level-Up theme through `gtk.css` with no adapter.
 
 Open it with **Super+I**, from the app launcher (Super+S, "Level-Up Settings"), or `level-up-settings` in a terminal.
 
 ## What it changes, and where
 
-The app writes only into its own folder, `~/.config/level-up/settings/`. It never edits a file the installer owns or a file you wrote.
+The app writes only into its own folder, `~/.config/level-up/settings/`. It never edits a file the installer owns or a file you wrote. The one exception is the Maintenance page: its switches change system settings through `level-up-maintenance` and a password prompt ([maintenance.md](maintenance.md)).
 
 | File | Read by | Holds |
 |---|---|---|
@@ -49,6 +49,13 @@ What the installer adds for the app:
 - **Power mode**: Power saver / Balanced / Performance, from `power-profiles-daemon` over D-Bus (`org.freedesktop.UPower.PowerProfiles`). Only the modes the computer offers can be chosen. Without a platform driver (the VM, some desktops) the daemon offers Power saver and Balanced only, and the page says so. Real effect needs real hardware: reported as unverified until the owner checks it.
 - **Lock and screen**: lock after (1 to 30 minutes, or never) and screens off after (2 minutes to 1 hour, or never). Saving rewrites `swayidle.conf` and restarts swayidle in the session.
 
+## Maintenance (M5)
+
+- **Install updates automatically**: turns `dnf5-automatic.timer` on or off; shows the last and next check.
+- **Back up every day**, **Backup folder** (Change…), **Last backup** (Back up now): restic backups of `/home` and `/etc`. A warning row shows when the backup is on the same disk as `/home`.
+- The page reads `level-up-maintenance status` (no password). Each change runs `pkexec level-up-maintenance ...`; polkit asks for the password once per five minutes. Closing the password window leaves everything as it was ("Cancelled").
+- Details, the files and restoring: [maintenance.md](maintenance.md).
+
 ## Command line (tests and scripts)
 
 The same code, without the window:
@@ -61,7 +68,9 @@ level-up-settings workspace N NAME               # or NAME "none"
 level-up-settings keys | keys set OLD NEW | keys reset [OLD] | keys refresh
 level-up-settings idle LOCK_SECONDS OFF_SECONDS  # 0 = never
 level-up-settings power [power-saver|balanced|performance]
-level-up-settings --page displays|keys|power    # open the window on a page
+level-up-settings updates [on|off]                # automatic updates (password prompt to change)
+level-up-settings backup [on|off|now|folder DIR]  # backups (password prompt to change)
+level-up-settings --page displays|keys|power|maintenance  # open the window on a page
 ```
 
 `displays set` saves the profile at once (no keep-or-revert question).
@@ -79,16 +88,16 @@ bin/level-up-settings     bash: runs gjs -m on settings-app/main.js
 bin/level-up-mirror       bash: wl-mirror start/stop for Duplicate
 settings-app/main.js      command line or window
 settings-app/lib/         no GTK: sway.js (swaymsg), store.js (settings folder),
-                          displays.js, keys.js, idle.js, power.js
-settings-app/ui/          window.js, displays.js, keys.js, power.js
+                          displays.js, keys.js, idle.js, power.js, maintenance.js
+settings-app/ui/          window.js, displays.js, keys.js, power.js, maintenance.js
 tests/settings-app/unit.js  gjs unit tests of lib/ (run by tests/installer/run.sh)
 ```
 
 ## Tests
 
-- Unit (`tests/installer/run.sh`, needs gjs, so in the VM): snapping and layout, kanshi and Sway text, rotation mapping, key parsing and clashes, swayidle text (the defaults equal the seed file).
-- Live, two screens (`tests/desktop/vm-desktop.sh`): arrange (drag in the window and from the command line), rotate, duplicate and extend, workspace per screen, a changed key that opens a terminal while the old one no longer does, idle times, power mode switch (placeholder driver).
+- Unit (`tests/installer/run.sh`, needs gjs, so in the VM): snapping and layout, kanshi and Sway text, rotation mapping, key parsing and clashes, swayidle text (the defaults equal the seed file), the Maintenance page's text (times, results, pkexec's "cancelled").
+- Live, two screens (`tests/desktop/vm-desktop.sh`): arrange (drag in the window and from the command line), rotate, duplicate and extend, workspace per screen, a changed key that opens a terminal while the old one no longer does, idle times, power mode switch (placeholder driver); Maintenance (`--only maintenance`): both switches through the password prompt, Back up now, a restore, the timer firing.
 
-## Not in M4
+## Not in M4 or M5
 
-Brightness, input devices (mouse, touchpad, keyboard layout), night light, matching screens by make, model and serial, more than one Duplicate pair.
+Brightness, input devices (mouse, touchpad, keyboard layout), night light, matching screens by make, model and serial, more than one Duplicate pair. Restoring backups from the window (use the command line).

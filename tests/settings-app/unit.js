@@ -7,6 +7,7 @@ import System from 'system';
 import * as d from '../../settings-app/lib/displays.js';
 import * as idle from '../../settings-app/lib/idle.js';
 import * as k from '../../settings-app/lib/keys.js';
+import * as m from '../../settings-app/lib/maintenance.js';
 
 const ROOT = GLib.path_get_dirname(GLib.path_get_dirname(GLib.path_get_dirname(
     GLib.filename_from_uri(import.meta.url)[0])));
@@ -203,6 +204,65 @@ t('idle: "never" leaves the timeout out, the lock before sleep stays', () => {
     ok(t0.includes('before-sleep \'swaylock'), 'before-sleep missing');
     ok(!idle.swayidleConfig({lock: 60, off: 0}).includes('power off'), 'power off written');
     eq([idle.label(0), idle.label(60), idle.label(7200)], ['Never', '1 minute', '2 hours']);
+});
+
+
+// ---------------------------------------------------------------- maintenance (M5)
+
+const local = (y, mo, d, h, mi) => GLib.DateTime.new_local(y, mo, d, h, mi, 0).to_unix();
+
+t('maintenance: times read "today", "yesterday", "tomorrow" or a date', () => {
+    const now = local(2026, 12, 8, 12, 0);
+    eq([m.when(null, now), m.when(local(2026, 12, 8, 6, 5), now), m.when(local(2026, 12, 7, 23, 59), now),
+        m.when(local(2026, 12, 9, 0, 40), now), m.when(local(2026, 12, 3, 6, 12), now),
+        m.when(local(2027, 1, 1, 6, 0), local(2026, 12, 31, 20, 0))],
+    ['never', 'today at 06:05', 'yesterday at 23:59', 'tomorrow at 00:40', '3 Dec at 06:12', 'tomorrow at 06:00']);
+});
+
+t('maintenance: pkexec results become one line (cancelled, refused, the helper\'s error)', () => {
+    eq(m.outcome(0, 'Created a backup in /x\nBackups on: every day to /x\n'),
+        {ok: true, message: 'Backups on: every day to /x'});
+    eq(m.outcome(126, 'Error executing command as another user: Not authorized'),
+        {ok: false, message: 'Cancelled: no password given'});
+    eq(m.outcome(127, ''), {ok: false, message: 'Not allowed (polkit)'});
+    eq(m.outcome(1, 'level-up-maintenance: folder not found: /run/media/x\n'),
+        {ok: false, message: 'folder not found: /run/media/x'});
+    eq(m.outcome(2, ''), {ok: false, message: 'Failed (2)'});
+});
+
+t('maintenance: the updates line (off, next, last result)', () => {
+    const now = local(2026, 12, 8, 12, 0);
+    const u = {installed: true, enabled: true, running: false, last: local(2026, 12, 8, 6, 30),
+        next: local(2026, 12, 9, 6, 41), result: 'success'};
+    eq(m.updatesText(u, now), 'Last check today at 06:30. Next check tomorrow at 06:41.');
+    eq(m.updatesText({...u, result: 'exit-code'}, now),
+        'Last check today at 06:30 (failed: journalctl -u dnf5-automatic). Next check tomorrow at 06:41.');
+    eq(m.updatesText({...u, last: null}, now), 'Next check tomorrow at 06:41.');
+    ok(m.updatesText({...u, enabled: false}, now).startsWith('Off'), 'off');
+    ok(m.updatesText({installed: false}, now).startsWith('Not installed'), 'not installed');
+});
+
+t('maintenance: the last-backup line (none, ok, warning, failed, running)', () => {
+    const now = local(2026, 12, 8, 12, 0);
+    const last = {time: local(2026, 12, 8, 11, 41), result: 'ok', message: '', total_files: 17111,
+        data_added: 123366454, snapshots: 3};
+    eq(m.lastBackupText({last: null}, now), {text: 'No backup yet', ok: true});
+    eq(m.lastBackupText({last}, now), {text: 'today at 11:41: 17,111 files, 123.4 MB new; 3 kept', ok: true});
+    eq(m.lastBackupText({last: {...last, result: 'warning', message: 'some files could not be read: x'}}, now).ok, false);
+    eq(m.lastBackupText({last: {time: last.time, result: 'failed', message: 'no backup found in /m (is the drive connected?)'}}, now),
+        {text: 'Failed today at 11:41: no backup found in /m (is the drive connected?)', ok: false});
+    eq(m.lastBackupText({running: true, last}, now).text, 'Backing up now…');
+    eq(m.folderText({folder: null, default_folder: '/var/lib/level-up/backup'}), '/var/lib/level-up/backup (not chosen yet)');
+});
+
+t('maintenance: the helper\'s usage and the docs list the same backup commands', () => {
+    const helper = repoFile('system/maintenance/level-up-maintenance');
+    const doc = repoFile('docs/maintenance.md');
+    for (const c of ['status', 'updates on|off', 'backup on [FOLDER]', 'backup off', 'backup folder FOLDER',
+        'backup now', 'backup snapshots', 'backup restore [--snapshot ID]', 'backup key']) {
+        ok(helper.includes(`level-up-maintenance ${c}`), `helper: ${c}`);
+        ok(doc.includes(`level-up-maintenance ${c}`), `doc: ${c}`);
+    }
 });
 
 print(`settings app unit tests: ${passed} passed, ${failed} failed`);

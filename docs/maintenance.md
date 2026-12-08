@@ -44,7 +44,7 @@ Restore into a new folder, check the files, then copy back what you need:
 
 ```bash
 sudo level-up-maintenance backup snapshots
-sudo level-up-maintenance backup restore --path /home/USER/Documents/report.odt --target /var/tmp/restore
+sudo level-up-maintenance backup restore --path "$HOME/Documents/report.odt" --target /var/tmp/restore
 ```
 
 Restored files keep their owners and permissions. `--snapshot` defaults to the newest backup.
