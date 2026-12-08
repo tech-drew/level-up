@@ -1,6 +1,6 @@
 # Session Handoff - Level-Up (Sway Edition)
 
-**Saved:** 2026-12-08, after M5. **Next:** M6 (docs, `release/v3.0.0`, pull request to `main` with the owner's OK).
+**Saved:** 2026-12-08, M6 in progress. **Next:** the owner's OK for the pull request `release/v3.0.0` → `main`, then the `main` one-liner test.
 **Resume with:** "Read `docs/SESSION_HANDOFF.md` and resume."
 
 ## How to use this handoff (keep context small)
@@ -44,15 +44,16 @@ M0 VM tooling, M1 Theme Manager, M2 installer (+ optional NVIDIA module), M3 des
 
 Recorded in the notes workspace's `DECISIONS.md` (D-002 to D-022); grep for the topic. Recent: the settings app (D-004, D-021), maintenance through one root helper run by pkexec, updates on and backups off by default (D-022). Rules for adding to the installer: `docs/handoff/conventions.md`.
 
-## 4. Exact next step - M6 release
+## 4. Exact next step - finish M6
 
-**Scope (PLAN.md M6):** docs, `release/v3.0.0`, pull request to `main`. **Done when:** a clean VM install from the `main` one-liner works. Open the pull request only after asking the owner and getting an OK; never push or merge to `main`.
+**Done so far:** `release/v3.0.0` pushed (4817837): docs pass (README status and new screenshots, `docs/releasing.md`, `docs/branches.md`, post-install, notes on the Hyprland-era VPN and SSH guides) and the v3.0.0 CHANGELOG entry. From `clean-install`, the real one-liner from GitHub (`vm-e2e.sh --github release/v3.0.0`) 20/20, desktop 32/32 for both users, `run-in-vm.sh` 93 passed. VM snapshot `m6-release-candidate`. Evidence: notes workspace `projects/level-up/evidence/m6/`.
 
-1. `git worktree add -b release/v3.0.0 <path> origin/develop` (under `.scratch/level-up-v2/`).
-2. Docs pass: README (the "being built" note, Known Limitations, features), INSTALL.md, `docs/branches.md`, a v3.0.0 CHANGELOG entry that sums up M1 to M5. Grep for stale text (`grep -rn -i 'hyprland\|being built\|KDE' README.md INSTALL.md docs/*.md`); old Hyprland-only docs may need a note or removal (ask the owner before deleting docs).
-3. Push `release/v3.0.0`, then from `clean-install`: `vm-e2e.sh --github release/v3.0.0` (the real one-liner from that branch: `LEVEL_UP_REF`), desktop test for both users, `run-in-vm.sh`.
-4. Ask the owner for the OK to open the pull request `release/v3.0.0` → `main` (no `gh` CLI here: give the compare link, or the owner opens it). After the owner merges, run `vm-e2e.sh --github main` from `clean-install`; that is M6's done check. Then merge `main` back into `develop` if the owner wants GitFlow's back-merge, and tag `v3.0.0` only with the owner's OK.
-5. File it in the notes workspace (`docs/handoff/conventions.md`, "Filing"); snapshot `m6-release`.
+**Waiting on the owner:** OK to open the pull request `release/v3.0.0` → `main` (no `gh` CLI here; compare link: `https://github.com/tech-drew/level-up/compare/main...release/v3.0.0`).
+
+**Then:**
+1. After the owner merges: `tests/installer/vm-e2e.sh --github main` from `clean-install` (M6's done check); snapshot `m6-release`.
+2. With the owner's OK: tag `v3.0.0` on `main`; merge `main` (or `release/v3.0.0`) back into `develop` with `--no-ff`.
+3. File M6 in the notes workspace (journal, PLAN status, CHANGELOG, INVENTORY, ACCOMPLISHMENTS; `docs/handoff/conventions.md`, "Filing").
 
 ## At about 180k tokens
 
