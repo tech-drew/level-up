@@ -360,7 +360,7 @@ settings_reset() {
 # app's debug file (LEVEL_UP_SETTINGS_DEBUG): widget bounds inside the window.
 settings_at() {
     local items
-    items="$(in_session 'cat /tmp/lu-settings.json 2>/dev/null')" || return 1
+    items="$(in_session "cat /tmp/lu-settings-$U.json 2>/dev/null")" || return 1
     in_session 'swaymsg -t get_tree -r' | jq -r --argjson d "${items:-{\}}" --arg n "$1" '
         ([.. | objects | select(.app_id? == "org.levelup.Settings")][0]) as $w
         | $d.items[$n] as $r | select($w != null and $r != null)
@@ -409,7 +409,7 @@ mouse_drag() {
     sleep 1
 }
 settings_open() {
-    in_session "rm -f /tmp/lu-settings.json; swaymsg -q exec 'env LEVEL_UP_SETTINGS_DEBUG=/tmp/lu-settings.json level-up-settings --page $1'"
+    in_session "rm -f /tmp/lu-settings-$U.json; swaymsg -q exec 'env LEVEL_UP_SETTINGS_DEBUG=/tmp/lu-settings-$U.json level-up-settings --page $1'"
 }
 # "x,y" of a screen in Sway's layout.
 pos_of() { in_session "swaymsg -t get_outputs -r | jq -r '.[] | select(.name == \"$1\") | \"\(.rect.x),\(.rect.y)\"'"; }
@@ -451,7 +451,7 @@ if want settings; then
             fail "settings: revert: during '$mid' (want '1024,0 0,0'), after '$(pos_of Virtual-1) $(pos_of Virtual-2)' (want '0,0 1280,0')"
         fi
     else
-        fail "settings: the window did not open on Displays (no /tmp/lu-settings.json)"
+        fail "settings: the window did not open on Displays (no /tmp/lu-settings-$U.json)"
     fi
     in_session 'pkill -f "[s]ettings-app/main.js" || true'
 
@@ -518,8 +518,8 @@ if want settings; then
     in_session 'level-up-settings idle 120 300'; sleep 1
     i="$(in_session 'pgrep -u "$(id -u)" -a swayidle | grep -c -- "-C .*/level-up/settings/swayidle.conf"; grep -cE "^timeout (120|300) " ~/.config/level-up/settings/swayidle.conf' | tr '\n' ' ')"
     in_session 'pkill -x swayidle || true'
-    pm="$(in_session 'swaymsg -q exec "level-up-settings power power-saver > /tmp/lu-power 2>&1"; sleep 2; cat /tmp/lu-power
-        swaymsg -q exec "level-up-settings power balanced > /tmp/lu-power 2>&1"; sleep 2; cat /tmp/lu-power')"
+    pm="$(in_session 'swaymsg -q exec "level-up-settings power power-saver > /tmp/lu-power-'"$U"' 2>&1"; sleep 2; cat /tmp/lu-power-'"$U"'
+        swaymsg -q exec "level-up-settings power balanced > /tmp/lu-power-'"$U"' 2>&1"; sleep 2; cat /tmp/lu-power-'"$U"'')"
     if [[ "$i" == "1 2 " ]]; then pass "settings: lock after 2 minutes, screens off after 5: swayidle restarted with the new file"
     else fail "settings: idle: '$i' (want '1 2 ')"; fi
     if [[ "$pm" == "power-saver "*$'\n'"balanced "* ]]; then
