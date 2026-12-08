@@ -6,7 +6,7 @@
 # Usage: tests/vm/session.sh <command> [args]
 #   login <user>              log <user> in at the tuigreet login screen (gives the user a
 #                             random password first; it is never printed or saved) and wait
-#                             for Sway and Waybar
+#                             for Sway and Waybar. Logs out anyone else first
 #   run <user> <command>      run a shell command inside <user>'s Sway session
 #                             (WAYLAND_DISPLAY, SWAYSOCK, the session bus are set)
 #   shot <user> <file.png> [output]   screenshot of one screen (default: the first) with grim
@@ -83,6 +83,12 @@ cmd_login() {
         echo "$u already has a Sway session"
         return 0
     fi
+    # The login screen shows only when nobody is logged in.
+    local other
+    for other in $(as_user "$u" 'ps -C sway -o user:32= | sort -u'); do
+        echo "Logging $other out first, to get the login screen"
+        cmd_logout "$other"
+    done
     s="$(LC_ALL=C tr -dc 'a-z0-9' < <(head -c 4096 /dev/urandom))"
     pw="${s:0:24}"
     printf '%s:%s\n' "$u" "$pw" | as_user "$u" 'sudo chpasswd'
