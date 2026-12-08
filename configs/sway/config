@@ -36,9 +36,9 @@ input type:touchpad {
 }
 
 ### Displays
-# The wallpaper comes from the theme. Place or scale a display like this
-# (swaymsg -t get_outputs lists the names):
-#   output eDP-1 resolution 1920x1200@60Hz position 0,0 scale 1
+# Arrange, rotate, scale and duplicate the screens in Level-Up Settings (Super+I).
+# kanshi keeps one layout for each set of connected screens (~/.config/kanshi/config).
+# The wallpaper comes from the theme.
 
 ### Windows that float
 for_window [window_role="dialog"] floating enable
@@ -48,10 +48,11 @@ for_window [app_id="pavucontrol|org.pulseaudio.pavucontrol"] floating enable
 for_window [app_id="blueman-manager"] floating enable
 for_window [app_id="org.fedoraproject.MediaWriter"] floating enable
 for_window [app_id="xdg-desktop-portal-gtk"] floating enable
+for_window [app_id="org.levelup.Settings"] floating enable
 
 ### Keep the screen awake
 # A full-screen window (a video, a presentation, a call) stops the screen from
-# locking or turning off. Idle times: ~/.config/swayidle/config
+# locking or turning off. Idle times: Level-Up Settings (Super+I > Power)
 for_window [all] inhibit_idle fullscreen
 
 ### Startup
@@ -61,13 +62,20 @@ for_window [all] inhibit_idle fullscreen
 exec dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP XDG_SESSION_TYPE && systemctl --user reset-failed && systemctl --user start level-up-session.target
 exec waybar
 exec mako
-# Password prompts for admin actions (polkit), lock and idle, low-battery alerts.
+# Password prompts for admin actions (polkit), lock and idle (times: Level-Up Settings),
+# low-battery alerts.
 exec /usr/libexec/polkit-mate-authentication-agent-1
-exec swayidle -w
+exec swayidle -w -C ~/.config/level-up/settings/swayidle.conf
 exec level-up-battery-watch
+# Screen layouts (kanshi). A reload resets the screens, so kanshi applies its layout
+# again each time; the first time, this starts kanshi.
+exec_always kanshictl reload || kanshi
 
 ### Keys
 include keybindings.conf
+
+### Level-Up Settings (Super+I): your changed keys, workspaces per screen
+include ../level-up/settings/sway-*.conf
 
 ### Fedora's additions, then yours
 include /etc/sway/config.d/*

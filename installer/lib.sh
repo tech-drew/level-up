@@ -212,6 +212,14 @@ install_file() {
     fi
 }
 
+# seed_file <src> <dest>: a first copy when <dest> is missing. After that the file
+# belongs to the settings app (or you): Level-Up never changes it again.
+seed_file() {
+    if [[ -e "$2" || -L "$2" ]]; then ok "$(pretty "$2") (kept)"; return 0; fi
+    write_file "$1" "$2" 644
+    changed "added $(pretty "$2")"
+}
+
 # ensure_link <target> <link>: make <link> a symlink to <target>.
 # Anything else already at <link> is moved to the backup folder first.
 ensure_link() {
