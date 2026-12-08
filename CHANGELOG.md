@@ -11,7 +11,7 @@
 When the installer finds an NVIDIA graphics card, it asks whether to install NVIDIA's own driver. Not tested on real hardware yet.
 
 ### Added:
-- `installer/modules/nvidia.sh`: only with an NVIDIA card and your yes (or `LEVEL_UP_NVIDIA=yes`). Turns on RPM Fusion's `rpmfusion-nonfree-nvidia-driver` repository, and only that one, using Fedora's own definition of it (`fedora-workstation-repositories`). The repository stays on so normal system updates keep the driver matched to new kernels. Installs `akmod-nvidia` and `xorg-x11-drv-nvidia-cuda`, builds the driver for the newest kernel. With Secure Boot on, it makes the driver's signing key before the build and explains the one-time key enrollment.
+- `installer/modules/nvidia.sh`: only with an NVIDIA card and your yes (or `LEVEL_UP_NVIDIA=yes`). Turns on RPM Fusion's `rpmfusion-nonfree-nvidia-driver` repository, and only that one, using Fedora's own definition of it (`fedora-workstation-repositories`). The repository stays on so normal system updates keep the driver matched to new kernels. The first time, it updates the whole system (as RPM Fusion advises), then installs `akmod-nvidia` and `xorg-x11-drv-nvidia-cuda`, builds the driver for the newest kernel, and checks that the computer starts that kernel. With Secure Boot on, it makes the driver's signing key before the build and explains the one-time key enrollment.
 - NVIDIA tests in `tests/installer/run.sh` (a fake PCI bus and fake Secure Boot state). In the test VM, a fake NVIDIA card was used to check that the repository is turned on, the driver installs and builds, a re-run changes nothing, and the VM still starts to the desktop.
 
 ### Updated:
