@@ -77,7 +77,9 @@ EOF
 # Turn on the one RPM Fusion repository the driver needs (a dnf override in
 # /etc/dnf/repos.override.d/; the repo file itself is Fedora's).
 nvidia_repo_on() {
-    if dnf -q repolist --enabled 2>/dev/null | grep -q "^$LU_NVIDIA_REPO[[:space:]]"; then
+    local on
+    on="$(dnf -q repolist --enabled 2>/dev/null || true)"
+    if grep -q "^${LU_NVIDIA_REPO}[[:space:]]" <<<"$on"; then
         ok "repository $LU_NVIDIA_REPO is on"
         return 0
     fi

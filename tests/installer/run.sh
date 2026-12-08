@@ -351,7 +351,7 @@ t_package_names() {
     fi
     # The NVIDIA driver packages come from RPM Fusion's NVIDIA driver repository only.
     # Its definition is Fedora's fedora-workstation-repositories (not installed by default).
-    if ! dnf -q repolist --all 2>/dev/null | grep -q "^$LU_NVIDIA_REPO[[:space:]]"; then
+    if ! grep -q "^${LU_NVIDIA_REPO}[[:space:]]" <<<"$(dnf -q repolist --all 2>/dev/null || true)"; then
         skip "NVIDIA package names (install fedora-workstation-repositories to check them)"
         return
     fi
