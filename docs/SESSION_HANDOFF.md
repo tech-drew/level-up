@@ -1,6 +1,6 @@
 # Session Handoff - Level-Up (Sway Edition)
 
-**Saved:** 2026-12-07, after milestone M2. **Next:** M3 (Waybar modules, Fuzzel, Mako, polkit, lock and idle, Thunar actions, screen capture).
+**Saved:** 2026-12-08, after milestone M2 (including the optional NVIDIA module). **Next:** M3 (Waybar modules, Fuzzel, Mako, polkit, lock and idle, Thunar actions, screen capture), then M4 to M6 (section 4).
 **Resume with:** "Read `docs/SESSION_HANDOFF.md` and resume."
 
 ---
@@ -20,9 +20,10 @@
 ## 1. Active git state
 
 - **Local clone:** `github/level-up/` in the notes workspace. Remote `git@github.com:tech-drew/level-up.git`. SSH authenticates as `tech-drew`. No `gh` CLI.
-- **Checkout:** still on `feature/installer` (merged; the M2 session shared the folder and could not switch branches). Run `git switch develop && git pull` first. `feature/installer` and `feature/nvidia` were never pushed and are merged; both are safe to delete.
+- **Checkout:** still on `feature/installer` (merged; the M2 session shared the folder and could not switch branches). Run `git switch develop && git pull` first. Local branches `feature/installer`, `feature/nvidia` and `feature/theme-manager` were never pushed and are merged; all are safe to delete.
 - **`develop`** (pushed), newest first:
   - this handoff commit
+  - `3f26fae` docs(handoff): record the NVIDIA module in the M2 state
   - `b6191b0` merge: optional NVIDIA driver module (M2, D-018)
   - `4f0ea23`, `1cf23db`, `095662c`, `ce2f5ec`, `586a2d7`, `add3330`, `e4a0c82`: the NVIDIA module, its fixes, tests and docs
   - `caef4ac` docs(handoff): save session state after M2
@@ -61,9 +62,9 @@
 | Extras | `bin/level-up-fastfetch` (theme colors), LazyVim starter in `~/.config/nvim`, Nerd Font Symbols v3.5.1 (SHA-256 checked) in `~/.local/share/fonts/level-up` |
 | NVIDIA (optional) | `installer/modules/nvidia.sh`: only with an NVIDIA card and the user's yes (`LEVEL_UP_NVIDIA`). Asks before anything installs (`ask_<module>` hook in `install.sh`) |
 | Tests | `tests/installer/` (`run.sh` 56 unit/config checks incl. ShellCheck and the path/user-name scan; `run-in-vm.sh`; `vm-e2e.sh` full install + re-run + second user + reboot + typed tuigreet login for both users + session checks) |
-| Evidence | notes workspace `projects/level-up/evidence/m2/` (`pre-merge/` = bundle run; top level = real one-liner from GitHub `develop`) |
+| Evidence | notes workspace `projects/level-up/evidence/m2/` (README there): `pre-merge/` = bundle run; top level = real one-liner at c8b7fb7; `nvidia-sim/` = NVIDIA "yes" path with a fake card; `final/` = real one-liner after the NVIDIA merge |
 
-**Results (VM):** first install 34 changes, re-run 0; second user `qa-second` 24 then 0; only repos `fedora`, `updates`, `fedora-cisco-openh264`; both users log in through tuigreet to themed Sway (Waybar accent #7b5cff), GNOME Calculator (GTK 4) is themed, Alacritty runs Zsh after Fastfetch, sessions are `unconfined_t`, no SELinux denials. Unit tests 56/56, ShellCheck clean. NVIDIA "yes" path with a fake card: repo on, driver built, re-run 0 changes, VM still boots to the desktop.
+**Results (VM):** the real one-liner from GitHub `develop` (after the NVIDIA merge, from `clean-install`) passes 20/20: first install 34 changes, re-run 0; second user `qa-second` 24 then 0; only repos `fedora`, `updates`, `fedora-cisco-openh264`; both users log in through tuigreet to themed Sway (Waybar accent #7b5cff), GNOME Calculator (GTK 4) is themed, Alacritty runs Zsh after Fastfetch, sessions are `unconfined_t`, no SELinux denials. Unit tests 56/56, ShellCheck clean. NVIDIA "yes" path with a fake card: 5 changes then 0, repos = Fedora's 3 + `rpmfusion-nonfree-nvidia-driver`, the new kernel boots with the driver built for it, both users still log in (12/12).
 
 ### VM quick reference
 
@@ -121,6 +122,8 @@ Test users: `lvtest` (SSH key, passwordless sudo) and `qa-second` (made by `vm-e
 - Sway in the VM runs on virtio-gpu through Mesa's software fallback; screenshots with `grim` inside the session, or `virsh screenshot` for the login screen.
 - `level-up-theme apply` needs a session bus to reload running apps; the installer uses the user's bus if Sway runs, else `dbus-run-session`.
 - A check that runs as one user cannot read another user's `/run/user/<uid>`; use `sudo` (this caused a false failure in M2).
+- The VM snapshots are behind Fedora's updates (install media kernel 7.2.11; updates have 7.3.8). A partial update can break things: installing `akmod-nvidia` upgraded `libzstd` to 1.6.0 but not the `zstd` tool, so dracut failed for the new kernel and it never became the default. If a feature pulls in a kernel or core libraries, update the whole system first (the NVIDIA module does) and check `sudo grubby --default-kernel`.
+- `vm.sh revert` loses anything installed after the snapshot (for example ShellCheck for `run-in-vm.sh`).
 
 ## 4. Exact next step - start M3
 
@@ -131,6 +134,17 @@ Test users: `lvtest` (SSH key, passwordless sudo) and `qa-second` (made by `vm-e
 3. Write a short design note first for each part, then build, add tests to `tests/installer/run.sh` (and `vm-e2e.sh` where a live check fits), and update the docs.
 4. **Test in the VM only.** Start from `m2-desktop` for quick checks; before merging, run `tests/installer/vm-e2e.sh` from `clean-install` so the whole install still passes, re-runs still change nothing, and both users still log in.
 5. **Done when (PLAN.md M3):** in the VM, OBS and a Firefox screen-share test capture the chosen screen of two; Media Writer asks for authentication through polkit. Plus ShellCheck clean, docs and CHANGELOG, merged into `develop` with `--no-ff` and pushed. Then shut down and `vm.sh snap m3-<name>`.
+6. **For the owner (real hardware):** PLAN.md promises a short checklist for a Zoom test call on real hardware once screen capture is in. Write it at the end of M3 and give it to the owner; don't test on the developer's laptop yourself.
+
+### After M3: the rest of the assignment (PLAN.md section 6)
+
+Same pattern for each: design note first, feature branch, VM tests, docs + CHANGELOG, `--no-ff` merge into `develop`, push, snapshot, file the task in the notes workspace, refresh this file.
+
+| # | Milestone | Verified by |
+|---|---|---|
+| M4 | GJS settings app (GTK 4 + libadwaita): power profiles, keybindings, displays (duplicate/extend/rotate/workspace per monitor, drag-to-arrange like Windows) | VM with 2 screens; power profiles on real hardware (report as unverified) |
+| M5 | `dnf5-plugin-automatic` with a toggle, restic backups of `/home` + `/etc` on a systemd timer | Timer runs; a test restore works |
+| M6 | Docs, `release/v3.0.0`, pull request to `main` | Clean VM install from the `main` one-liner. The pull request needs the owner's OK; never push or merge to `main` yourself |
 
 ## 5. Open items
 
