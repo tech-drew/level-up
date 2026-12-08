@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Show one screen on another ("Duplicate" in Level-Up Settings) with wl-mirror.
+# Usage: level-up-mirror start <source> <target>   one mirror at a time
+#        level-up-mirror stop
+#        level-up-mirror status                    prints "<source> <target>"
+# kanshi runs it each time it applies a profile, so "start" does nothing when the
+# same mirror already runs.
+set -euo pipefail
+
+die() { printf 'level-up-mirror: %s\n' "$*" >&2; exit 1; }
+name_ok() { [[ "$1" =~ ^[A-Za-z0-9_.:-]+$ ]] || die "not a screen name: $1"; }
+# The running mirror as "<source> <target>", or nothing.
+current() {
+    local line
+    line="$(pgrep -u "$(id -u)" -x -a wl-mirror | head -n 1)" || true
+    [[ "$line" =~ --fullscreen-output\ ([^ ]+)\ ([^ ]+)$ ]] && printf '%s %s\n' "${BASH_REMATCH[2]}" "${BASH_REMATCH[1]}"
+    return 0
+}
+stop() { pkill -u "$(id -u)" -x wl-mirror || true; }
+
+case "${1:-}" in
+    start)
+        [[ $# -eq 3 ]] || die "usage: level-up-mirror start <source> <target>"
+        name_ok "$2"; name_ok "$3"
+        [[ "$(current)" == "$2 $3" ]] && exit 0
+        stop
+        swaymsg -q exec "wl-mirror --fullscreen-output $3 $2"
+        for _ in $(seq 1 20); do
+            [[ "$(current)" == "$2 $3" ]] && break
+            sleep 0.1
+        done
+        # The mirror window takes the focus; give it back to the source screen.
+        swaymsg -q focus output "$2" || true
+        ;;
+    stop) stop ;;
+    status) c="$(current)"; [[ -n "$c" ]] || exit 1; printf '%s\n' "$c" ;;
+    *) die "usage: level-up-mirror start <source> <target> | stop | status" ;;
+esac

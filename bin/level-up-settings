@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Level-Up Settings: displays, keyboard shortcuts, power (docs/settings-app.md).
+# Runs the GJS app from the Level-Up folder (this script is linked into ~/.local/bin).
+set -euo pipefail
+here="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
+exec gjs -m "$here/../settings-app/main.js" "$@"
