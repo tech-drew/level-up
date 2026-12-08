@@ -63,11 +63,10 @@ exec dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY SWAYSO
 exec waybar
 exec mako
 # Password prompts for admin actions (polkit), lock and idle (times: Level-Up Settings),
-# low-battery alerts, Bluetooth in the bar's tray.
+# low-battery alerts.
 exec /usr/libexec/polkit-mate-authentication-agent-1
 exec swayidle -w -C ~/.config/level-up/settings/swayidle.conf
 exec level-up-battery-watch
-exec blueman-applet
 # Screen layouts (kanshi). A reload resets the screens, so kanshi applies its layout
 # again each time; the first time, this starts kanshi.
 exec_always kanshictl reload || kanshi

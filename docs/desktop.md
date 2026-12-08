@@ -15,13 +15,13 @@ The original Level-Up layout:
 | Menu (power icon) | | the Level-Up menu: Settings, Appearance, Lock, Log out, Suspend, Restart, Shut down |
 | Clock | day, date, time (`Tue 08 Dec 13:46`); calendar tooltip | GNOME Calendar |
 | Workspaces, mode | the workspaces of this screen; the mode (e.g. resize) while one is on | |
-| Tray | app icons (Blueman for Bluetooth, OBS, ...) | |
+| Tray | app icons (OBS, ...) | |
 | Network | a Wi-Fi or wired icon, or a broken link when offline; details in the tooltip | `nmtui` in Alacritty (connect to Wi-Fi, edit connections) |
 | Sound | volume and icon; dimmed when muted | Volume Control (`pavucontrol`); right-click mutes; scroll changes the volume |
 | Battery | charge and icon; warning color at 20 %, critical at 10 %. Hidden without a battery | |
 
 - Colors come from the theme only (`waybar.css`): the bar, the focused workspace, and the warning and critical states. The base `style.css` adds padding, bold text and dims muted or offline modules.
-- Bluetooth: Sway starts `blueman-applet`, whose icon sits in the tray.
+- Bluetooth: Bluetooth Manager (Blueman) from the app launcher (Super+S). `blueman-applet` is not started: it is a Python program that would run all the time.
 - The brightness keys still work (`brightnessctl`); the bar no longer shows the brightness, like the original.
 - Power modes (Power saver, Balanced, Performance) are in Level-Up Settings, Super+I > Power ([settings-app.md](settings-app.md)). Themes, wallpaper and lock screen: Super+I > Appearance.
 
@@ -90,4 +90,4 @@ app (Firefox, OBS, Zoom) --D-Bus--> xdg-desktop-portal --> xdg-desktop-portal-wl
 
 In the test VM with two screens (`tests/desktop/vm-desktop.sh`, see [tests/desktop/README.md](../tests/desktop/README.md)): the session services run, both menus open, a fake battery gives both alerts, the screen locks and unlocks, Print saves and copies, Firefox and OBS each capture the chosen screen of two (right size and picture), and Fedora Media Writer asks for the password through polkit and then writes a virtual USB stick. Unit tests for the scripts and configs are in `tests/installer/run.sh`.
 
-Not checked in the VM (needs real hardware): a real battery, brightness keys and the brightness module, Bluetooth devices, Wi-Fi, suspend and the lid, and Zoom's desktop app.
+Not checked in the VM (needs real hardware): a real battery, brightness keys, Bluetooth devices, Wi-Fi, suspend and the lid, and Zoom's desktop app.
