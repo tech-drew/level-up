@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Level-Up window switcher (Super+Tab): every open window on every workspace in
+# Fuzzel. Pick one to jump to it (a window in the
+# scratchpad is shown).
+set -euo pipefail
+
+# One line per window: <con_id> TAB <workspace> TAB <app> TAB <title>
+windows="$(swaymsg -t get_tree -r | jq -r '
+    .nodes[] | .nodes[] | select(.type == "workspace") as $ws
+    | ($ws | .. | objects | select((.type == "con" or .type == "floating_con") and .pid != null))
+    | [ .id,
+        (if $ws.name == "__i3_scratch" then "scratchpad" else $ws.name end),
+        (.app_id // .window_properties.class // "window"),
+        ((.name // "") | gsub("\t"; " ")) ]
+    | @tsv')"
+[[ -n "$windows" ]] || exit 0
+
+ids=()
+labels=()
+while IFS=$'\t' read -r id ws app title; do
+    ids+=("$id")
+    labels+=("[$ws] $app: $title")
+done <<<"$windows"
+
+i="$(printf '%s\n' "${labels[@]}" \
+    | fuzzel --dmenu --index --only-match --prompt 'Window: ')" || exit 0
+[[ "$i" =~ ^[0-9]+$ && -n "${ids[i]:-}" ]] || exit 0
+exec swaymsg -q "[con_id=${ids[i]}] focus"

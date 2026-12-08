@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Level-Up screenshots. Saves a PNG in ~/Pictures/Screenshots (your Pictures
+# folder), copies it to the clipboard and shows a notification.
+#
+# Usage: level-up-screenshot screen   the screen that has focus (Print)
+#        level-up-screenshot area     an area you drag with the mouse (Super+Shift+S)
+set -euo pipefail
+
+pictures="$(xdg-user-dir PICTURES 2>/dev/null || true)"
+[[ -n "$pictures" && "$pictures" != "$HOME" ]] || pictures="$HOME/Pictures"
+dir="$pictures/Screenshots"
+file="$dir/Screenshot_$(date +%Y-%m-%d_%H-%M-%S).png"
+mkdir -p "$dir"
+
+case "${1:-}" in
+    screen)
+        out="$(swaymsg -t get_outputs -r | jq -r '.[] | select(.focused) | .name')"
+        grim -o "$out" "$file"
+        ;;
+    area)
+        geom="$(slurp)" || exit 0   # Esc: no screenshot
+        grim -g "$geom" "$file"
+        ;;
+    *)
+        echo "usage: level-up-screenshot screen|area" >&2
+        exit 1
+        ;;
+esac
+
+wl-copy --type image/png < "$file"
+notify-send -a Level-Up -i "$file" "Screenshot saved" "${file/#"$HOME"/\~} (also copied)" 2>/dev/null || true
