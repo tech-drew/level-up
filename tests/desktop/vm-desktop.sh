@@ -123,8 +123,8 @@ if want session; then
             pgrep -u "$(id -u)" -f "$p" | grep -vqx "$$" || echo "not running: $p"
         done
         systemctl --user -q is-active level-up-session.target graphical-session.target || echo "graphical-session.target is not active"')"
-    [[ -z "$out" ]] && pass "session: Waybar, Mako, polkit agent, swayidle, battery alerts run; graphical-session.target is active" \
-        || fail "session: $out"
+    if [[ -z "$out" ]]; then pass "session: Waybar, Mako, polkit agent, swayidle, battery alerts run; graphical-session.target is active"
+    else fail "session: $out"; fi
     shot desktop-right.png
     shot desktop-left.png Virtual-2
     magick "$OUT/desktop-right.png" -crop 1280x30+0+0 "$OUT/waybar.png"
@@ -196,8 +196,8 @@ if want screenshot; then
     # Through Sway, as the Print key does (wl-copy stays behind to serve the clipboard).
     out="$(in_session 'rm -rf ~/Pictures/Screenshots; swaymsg -q exec "level-up-screenshot screen"; sleep 3
         ls ~/Pictures/Screenshots/*.png | wc -l; wl-paste --list-types | grep -x image/png')" || true
-    [[ "$out" == $'1\nimage/png' ]] && pass "screenshot: saved in ~/Pictures/Screenshots and copied as a PNG" \
-        || fail "screenshot: $out"
+    if [[ "$out" == $'1\nimage/png' ]]; then pass "screenshot: saved in ~/Pictures/Screenshots and copied as a PNG"
+    else fail "screenshot: $out"; fi
     in_session 'makoctl dismiss -a'
 fi
 
