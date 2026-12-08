@@ -344,15 +344,15 @@ fi
 # ---------------------------------------------------------------- settings app (M4)
 
 # The settings app's files back to the installer's first copies, and the screens as
-# set up above (a saved layout would move them).
+# set up above, saved as the app's layout (a Sway reload would reset hand-set screens).
 settings_reset() {
     in_session 'pkill -f "[s]ettings-app/main.js" || true; level-up-mirror stop
         d=~/.config/level-up/settings; s=~/.local/share/level-up/configs/level-up-settings
         rm -f $d/settings.json $d/sway-keys.conf $d/sway-workspaces.conf
         cp $s/kanshi.conf $s/swayidle.conf $d/
         swaymsg -q reload; sleep 1
-        swaymsg -q output Virtual-2 mode 1024x768 position 0 0 transform normal scale 1
-        swaymsg -q output Virtual-1 mode 1280x800 position 1024 0 transform normal scale 1
+        level-up-settings displays set Virtual-2 enable=1 mode=1024x768 scale=1 rotate=0 x=0 y=0 \
+            Virtual-1 enable=1 mode=1280x800 scale=1 rotate=0 x=1024 y=0 >/dev/null
         swaymsg -q focus output Virtual-1'
 }
 
@@ -387,12 +387,25 @@ click_at() {
     read -r cx cy <<< "$p"
     mouse_click "$cx" "$cy"
 }
+# Press at x1 y1, move to x2 y2, release, with the VM's PS/2 mouse through QEMU's
+# monitor: Sway sends no motion to apps for "seat cursor" moves while a button is held.
+# Pointer acceleration is flat meanwhile, so the mouse moves exactly that far.
+hmp() { virsh_ qemu-monitor-command "$VM_NAME" --hmp "$1"; }
 mouse_drag() {
-    in_session "swaymsg -q seat seat0 cursor set $1 $2; sleep 0.3; swaymsg -q seat seat0 cursor press button1; sleep 0.2
-        for i in 1 2 3 4 5 6 7 8 9 10; do
-            swaymsg -q seat seat0 cursor set \$(( $1 + ($3 - $1) * i / 10 )) \$(( $2 + ($4 - $2) * i / 10 )); sleep 0.05
-        done
-        sleep 0.2; swaymsg -q seat seat0 cursor release button1"
+    local ps2 tablet i
+    ps2="$(hmp 'info mice' | sed -n 's/^[ *]*Mouse #\([0-9]*\): .*PS\/2.*/\1/p')"
+    tablet="$(hmp 'info mice' | sed -n 's/^[ *]*Mouse #\([0-9]*\): .*Tablet.*/\1/p')"
+    in_session "swaymsg -q input type:pointer accel_profile flat; swaymsg -q seat seat0 cursor set $1 $2"
+    sleep 0.3
+    hmp "mouse_set $ps2" >/dev/null
+    hmp 'mouse_button 1' >/dev/null; sleep 0.2
+    for (( i = 0; i < 10; i++ )); do
+        hmp "mouse_move $(( ($3 - $1) / 10 )) $(( ($4 - $2) / 10 ))" >/dev/null; sleep 0.05
+    done
+    sleep 0.3
+    hmp 'mouse_button 0' >/dev/null
+    hmp "mouse_set $tablet" >/dev/null
+    in_session 'swaymsg -q input type:pointer accel_profile adaptive'
     sleep 1
 }
 settings_open() {
@@ -403,6 +416,9 @@ pos_of() { in_session "swaymsg -t get_outputs -r | jq -r '.[] | select(.name == 
 count_app() { in_session "swaymsg -t get_tree -r | jq '[.. | objects | select(.app_id? == \"$1\")] | length'"; }
 
 if want settings; then
+    # No lock in the middle of the checks (swayidle comes back at the end).
+    in_session 'pkill -x swayidle || true'
+    if in_session 'pgrep -x swaylock' >/dev/null; then sess unlock "$U"; sleep 2; fi
     settings_reset
     # Displays in the window: drag the left screen past the right one, Apply, Keep.
     settings_open displays
@@ -501,6 +517,7 @@ if want settings; then
     # Idle times and the power mode (placeholder driver in the VM: power-saver, balanced).
     in_session 'level-up-settings idle 120 300'; sleep 1
     i="$(in_session 'pgrep -u "$(id -u)" -a swayidle | grep -c -- "-C .*/level-up/settings/swayidle.conf"; grep -cE "^timeout (120|300) " ~/.config/level-up/settings/swayidle.conf' | tr '\n' ' ')"
+    in_session 'pkill -x swayidle || true'
     pm="$(in_session 'swaymsg -q exec "level-up-settings power power-saver > /tmp/lu-power 2>&1"; sleep 2; cat /tmp/lu-power
         swaymsg -q exec "level-up-settings power balanced > /tmp/lu-power 2>&1"; sleep 2; cat /tmp/lu-power')"
     if [[ "$i" == "1 2 " ]]; then pass "settings: lock after 2 minutes, screens off after 5: swayidle restarted with the new file"
@@ -523,7 +540,7 @@ if grep -q denied "$OUT/selinux-denials.txt"; then
 else
     pass "no SELinux denials since boot"
 fi
-in_session 'swaymsg -q exec "swayidle -w -C ~/.config/level-up/settings/swayidle.conf"' || true
+in_session 'pgrep -u "$(id -u)" -x swayidle >/dev/null || swaymsg -q exec "swayidle -w -C ~/.config/level-up/settings/swayidle.conf"' || true
 
 echo
 echo "Desktop: $PASS passed, $FAIL failed. Evidence: $OUT"
