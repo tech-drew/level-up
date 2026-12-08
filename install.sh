@@ -7,7 +7,7 @@
 #   --only    run just these modules, in the usual order
 #   --list    print the modules in order and stop
 #
-# Settings: LEVEL_UP_YES=1 (do not ask to continue)
+# Settings: LEVEL_UP_YES=1 (do not ask to continue), LEVEL_UP_NVIDIA=yes|no
 set -Eeuo pipefail
 
 LEVEL_UP_ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
@@ -15,7 +15,7 @@ export LEVEL_UP_ROOT
 # shellcheck source=installer/lib.sh
 source "$LEVEL_UP_ROOT/installer/lib.sh"
 
-MODULES=(packages fonts login desktop theme apps)
+MODULES=(packages fonts login desktop theme apps nvidia)
 
 usage() { sed -n '2,10p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
@@ -52,12 +52,19 @@ main() {
 
     trap 'on_error $LINENO "$BASH_COMMAND"' ERR
     trap sudo_stop EXIT
+
+    for m in "${selected[@]}"; do
+        # shellcheck source=/dev/null
+        source "$LEVEL_UP_ROOT/installer/modules/$m.sh"
+    done
+    # Questions first (a module may define ask_<name>), so the rest runs unattended.
+    for m in "${selected[@]}"; do
+        if declare -F "ask_$m" >/dev/null; then "ask_$m"; fi
+    done
     sudo_start
 
     for m in "${selected[@]}"; do
         header "$m"
-        # shellcheck source=/dev/null
-        source "$LEVEL_UP_ROOT/installer/modules/$m.sh"
         "mod_$m"
     done
 
