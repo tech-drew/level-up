@@ -6,6 +6,28 @@
 - Initial development began around July 2025. Early changes from the first couple of months were not consistently documented, as the project was not yet being actively tracked.
 - I'm new to GitHub, Linux, scripting and programming, so this changelog format may evolve as I learn.
 
+## 2026-12-08 16:46 - Version 3.1.0: Appearance (release)
+
+Level-Up 3.1.0 adds an **Appearance** page and six more themes, lets you pick your own wallpaper and lock-screen picture, and brings Waybar back to the original Level-Up layout. The two entries below have the details.
+
+### Added:
+- **Nine themes** (six new: Nord, Gruvbox Dark, Everforest, Catppuccin Mocha, Rose Pine, Solarized Light), shown as cards in Level-Up Settings > **Appearance**; one click recolors the whole desktop.
+- **Your own wallpaper and lock screen**: from the Appearance page, Thunar's right-click **Set as Wallpaper** / **Set as Lock Screen**, or `level-up-theme wallpaper|lockscreen`. Your choice stays when you change the theme.
+- The menu (Super+X, or the power icon on the bar) opens **Settings** and **Appearance**.
+- README screenshots of the Sway edition, and `tests/vm/readme-shots.sh` to re-take them.
+
+### Updated:
+- **Waybar** in the original Level-Up layout: the menu and the clock on the left, the workspaces in the middle, the tray, network, sound and battery on the right.
+
+### Removed:
+- The bar's brightness, CPU, memory, keep-awake, Bluetooth and launcher modules (the brightness keys still work; Bluetooth Manager is in the app launcher).
+
+### Verified (VM):
+- Upgrade from v3.0.0 (snapshot `m6-release`) with the one-liner from `develop`: 7 changes for each user, no errors; the Appearance checks 8/8.
+- `develop` (70ea101, the same code) from `clean-install` with the real one-liner (`vm-e2e.sh --github develop`): 20/20 for two users; `vm-desktop.sh` 38/38 (`lvtest`) and 11/11 (`qa-second`: session, menus, appearance); `run-in-vm.sh` 98 passed, 2 skipped (NVIDIA names; ShellCheck runs on the host, clean).
+- `release/v3.1.0` from `clean-install` with the real one-liner from GitHub (`vm-e2e.sh --github release/v3.1.0`): 20/20 for two users.
+
+
 ## 2026-12-08 16:45 - README screenshots of the Sway edition
 
 ### Added:
