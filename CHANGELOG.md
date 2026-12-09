@@ -22,7 +22,7 @@ An **Appearance** page in Level-Up Settings, six more themes, your own wallpaper
 - Docs: README, INSTALL, `desktop.md`, `settings-app.md`, `theme-manager.md`, `keybindings.md`.
 
 ### Verified (VM, two screens):
-- `vm-e2e.sh` from `clean-install`: 20/20 (both users). `tests/theme-manager/run.sh`: 62 passed (golden files for all nine themes; 12 new checks for wallpaper and lock screen). `run-in-vm.sh`: RESULT_UNIT.
+- `vm-e2e.sh` from `clean-install`: 20/20 (both users). `tests/theme-manager/run.sh`: 62 passed (golden files for all nine themes; 12 new checks for wallpaper and lock screen). `run-in-vm.sh`: 98 passed, 0 failed, 2 skipped (NVIDIA names, ShellCheck: run on the host).
 - `vm-desktop.sh`: the full run for `lvtest` (all earlier checks still pass), and `--only appearance` for both users: the bar's layout, a theme card clicked in the window turns the bar orange (Gruvbox), a wallpaper picked in the window's file picker, a lock-screen picture from Thunar's action (notification, and the locked screen shows it), back to the defaults.
 
 ## 2026-12-08 12:09 - Maintenance: automatic updates and backups (milestone M5)
