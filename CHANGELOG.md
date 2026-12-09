@@ -6,6 +6,39 @@
 - Initial development began around July 2025. Early changes from the first couple of months were not consistently documented, as the project was not yet being actively tracked.
 - I'm new to GitHub, Linux, scripting and programming, so this changelog format may evolve as I learn.
 
+## 2026-12-08 18:26 - Version 3.2.0: icons in the theme's colors (release)
+
+Level-Up 3.2.0 replaces the Level-Up icon theme with **Papirus** from Fedora's repository, with the folders in each theme's color: violet for Level-Up, orange for Gruvbox, nordic for Nord, and so on. Changing the theme now changes the icons too, live. The entry below has the details.
+
+### Updated:
+- Icons: Papirus (`papirus-icon-theme`, `-dark`, `-light`), built per theme by the Theme Manager; palette key `icon_folders`.
+- README screenshots show the new icons.
+
+### Removed:
+- The Level-Up icon theme (a purple Breeze Dark variant). The installer removes it from your home folder.
+
+### Verified (VM):
+- `feature/icon-theme` (same code as this release): upgrade from v3.1.0 for two users; from `clean-install`: `vm-e2e.sh` 20/20, `run-in-vm.sh` 98 passed (2 skipped), `vm-desktop.sh` 39/39 and 12/12, Theme Manager 70 unit checks and the live test 37/37.
+- `release/v3.2.0` from `clean-install` with the real one-liner from GitHub (`vm-e2e.sh --github release/v3.2.0`): 20/20 for two users (a re-run changes nothing).
+
+
+## 2026-12-08 18:25 - Icons follow the theme (Papirus)
+
+The icons are now **Papirus** (Fedora's `papirus-icon-theme`), with the folders in each theme's color, instead of the Level-Up icon theme, whose folders were purple in every theme. Design: `docs/theme-manager.md` (Icons).
+
+### Added:
+- An `icons` step in the Theme Manager: it builds the icon theme `Level-Up-A` or `Level-Up-B` in `~/.local/share/icons` (Papirus-Dark or Papirus-Light, folders linked to Papirus's folder icons in the theme's color) and switches GTK to it; running apps such as Thunar update at once. Fuzzel uses it too.
+- Palette key `icon_folders` (one of Papirus's 25 folder colors); without it, the color nearest the accent. The nine themes: Level-Up and Catppuccin Mocha violet, Midnight and Solarized Light blue, Daylight teal, Nord nordic, Gruvbox orange, Everforest green, Rose Pine pink.
+- Packages: `papirus-icon-theme`, `papirus-icon-theme-dark`, `papirus-icon-theme-light` (Fedora repository).
+
+### Removed:
+- `themes/level-up-icon-theme.tar.gz` and its license file. The installer removes the unpacked copy from `~/.local/share/icons` where it put it.
+
+### Verified (VM):
+- Upgrade from v3.1.0 (snapshot `v3.1.0-release`): Papirus installed, the old icon theme removed, no errors, for both users.
+- From `clean-install` (this branch, bundle): `vm-e2e.sh` 20/20 (a re-run changes nothing); `run-in-vm.sh` 98 passed, 2 skipped; `vm-desktop.sh` 39/39 (`lvtest`, with the new check: a Gruvbox click gives a Level-Up icon slot with orange folders) and 12/12 (`qa-second`); Theme Manager 70 unit checks and the live test 37/37 (Thunar recolors with Papirus).
+- The icons step takes about a second when the color changes (it first hit the 15-second reload limit; rewritten), and nothing when it does not.
+
 ## 2026-12-08 16:46 - Version 3.1.0: Appearance (release)
 
 Level-Up 3.1.0 adds an **Appearance** page and six more themes, lets you pick your own wallpaper and lock-screen picture, and brings Waybar back to the original Level-Up layout. The two entries below have the details.

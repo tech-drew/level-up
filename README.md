@@ -221,10 +221,7 @@ If you believe any licensing is missed or not properly acknowledged in this proj
 
 ### Icon Theme
 
-The **Level-Up Icon Theme** (purple variant of Breeze Dark) included in this project is a derivative work of the **Breeze Dark Icon Theme** by the KDE Community.
+Level-Up uses the **Papirus icon theme** by the Papirus Development Team (GPL-3.0), installed from Fedora's `papirus-icon-theme` packages. The Theme Manager colors its folders to match each theme by linking to Papirus's own folder colors; no icons are copied or changed.
 
-- Original Breeze Dark Icon Theme: © KDE Community, licensed under the **GPL v2 or later**.
-- Level-Up modifications: © Always-Growing / 2025, licensed under the **GPL v3**.
-
-The full license for the Level-Up Icon Theme can be found in the [Level-Up-Icon-Theme-LICENSE](licenses/level-up-icon-theme.txt) file.
+The earlier **Level-Up Icon Theme** (a purple variant of KDE's Breeze Dark, GPL) was used up to version 3.1.0 and is kept in the git history and the `archive/hyprland` branch.
 

@@ -20,7 +20,8 @@ LIVE=1
 # What M1 needs on a Fedora Server 45 base, and the test-only tools.
 PACKAGES=(sway swaybg waybar fuzzel mako swaylock Thunar alacritty btop
     google-noto-sans-mono-fonts google-noto-sans-fonts fontawesome-7-free-fonts
-    dconf gsettings-desktop-schemas mesa-dri-drivers)
+    dconf gsettings-desktop-schemas mesa-dri-drivers
+    papirus-icon-theme papirus-icon-theme-dark papirus-icon-theme-light)
 TEST_PACKAGES=(grim jq libnotify ShellCheck)
 
 while (( $# )); do

@@ -14,7 +14,7 @@ VM `level-up-test` (libvirt session, Fedora Server 45). Never test on the develo
 | `m5-maintenance` | + M5 (`feature/maintenance` from the e2e bundle) for both users, after the full test run; automatic updates on, backups off, ShellCheck installed. |
 | `m6-release-candidate` | + the real one-liner from `release/v3.0.0` (4817837's parent 2e9b0b0) for both users, after the full test run. |
 | `m6-release` | clean-install + the real one-liner from `main` after the v3.0.0 merge (4dba39e), both users, login checked. |
-| `appearance` | clean-install + `feature/appearance` (e2e bundle) for both users, after its tests (unit, e2e, desktop). **Latest** |
+| `v3.1.0-release` | clean-install + the real one-liner from `main` after the v3.1.0 merge (5f55b04), both users, login checked. **Latest** |
 
 `vm.sh revert` loses anything installed after the snapshot.
 
