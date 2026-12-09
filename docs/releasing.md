@@ -3,7 +3,7 @@
 How a Level-Up version reaches `main`, the branch the one-line install uses.
 
 1. **Branch:** `release/vX.Y.Z` from `develop`. Only docs, the CHANGELOG and fixes go on it.
-2. **Docs:** README (status, screenshots, known limits), INSTALL.md, the CHANGELOG entry for the version (what changed since the last release, in plain words).
+2. **Docs:** README (status, screenshots: `tests/vm/readme-shots.sh` re-takes them in the VM, known limits), INSTALL.md, the CHANGELOG entry for the version (what changed since the last release, in plain words).
 3. **Test in the VM** from `clean-install` (`tests/vm/vm.sh`; never on a real machine):
    - `tests/installer/vm-e2e.sh --github release/vX.Y.Z`: the real one-liner, fetching `setup.sh` and the code from GitHub, for two users.
    - `tests/desktop/vm-desktop.sh` for both users, and `tests/installer/run-in-vm.sh`.

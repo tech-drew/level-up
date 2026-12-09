@@ -27,6 +27,7 @@ tests/installer/vm-e2e.sh --github develop  # the real one-liner
 tests/installer/run-in-vm.sh              # unit tests (needs ShellCheck in the VM)
 tests/desktop/vm-desktop.sh [--user U] [--only CHECK] --out DIR   # live desktop test, two screens
 tests/vm/session.sh login|run|shot|vmshot|logout|password|unlock|keys|type ...
+tests/vm/readme-shots.sh [--user U]       # re-take the README screenshots (project-screenshots/sway-*)
 ```
 
 Long tests (e2e about 10 minutes, desktop about 5): run them in the background, write output to the evidence folder, and grep the result lines (`grep -E '^(ok|FAIL)|passed'`) instead of reading the whole log.
