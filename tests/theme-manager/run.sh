@@ -398,11 +398,13 @@ t_icons() {
     for p in 16x16 48x48; do
         mkdir -p "$src/Papirus/$p/places"
         for c in blue violet; do
-            touch "$src/Papirus/$p/places/"{"folder-$c.svg","folder-$c-documents.svg","user-$c-home.svg"}
+            touch "$src/Papirus/$p/places/"{"folder-$c.svg","folder-$c-documents.svg","user-$c-home.svg","folder-$c-video.svg"}
         done
         ln -s folder-blue.svg "$src/Papirus/$p/places/folder.svg"
         ln -s folder-blue-documents.svg "$src/Papirus/$p/places/folder-documents.svg"
         ln -s user-blue-home.svg "$src/Papirus/$p/places/user-home.svg"
+        ln -s folder-blue-video.svg "$src/Papirus/$p/places/folder-video.svg"
+        ln -s folder-video.svg "$src/Papirus/$p/places/folder-videos.svg"
     done
     rm "$src/Papirus/16x16/places/user-violet-home.svg"
     printf '%s\n' '[Icon Theme]' 'Name=Papirus' 'Directories=16x16/places,48x48/apps,48x48/places' '' \
@@ -419,13 +421,14 @@ t_icons() {
     if [[ "$(readlink "$data/icons/Level-Up")" == Level-Up-A \
         && "$(readlink "$dir/48x48/places/folder.svg")" == "$a/folder-violet.svg" \
         && "$(readlink "$dir/48x48/places/folder-documents.svg")" == "$a/folder-violet-documents.svg" \
+        && "$(readlink "$dir/48x48/places/folder-videos.svg")" == "$a/folder-violet-video.svg" \
         && "$(readlink "$dir/16x16/places/folder.svg")" == "$src/Papirus/16x16/places/folder-violet.svg" \
         && ! -e "$dir/16x16/places/user-home.svg" ]] \
         && grep -qx 'Inherits=Papirus-Dark,Papirus,hicolor' "$dir/index.theme" \
         && grep -qx 'Directories=16x16/places,48x48/places' "$dir/index.theme" \
         && grep -qx '\[48x48/places\]' "$dir/index.theme" && ! grep -q 'apps' "$dir/index.theme" \
         && [[ "$msg" == *"no D-Bus session"* ]]; then
-        pass "icons: Papirus-Dark with violet folders in Level-Up-A; a missing color is left to Papirus"
+        pass "icons: Papirus-Dark with violet folders in Level-Up-A (links followed); a missing color is left to Papirus"
     else
         fail "icons: Level-Up-A is wrong ($msg)"
     fi

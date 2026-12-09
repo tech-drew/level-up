@@ -26,7 +26,13 @@ for places in "$papirus"/*/places; do
     n=0
     for link in "$places"/*; do
         [[ -L "$link" ]] || continue
+        # Follow links in the same folder (folder-videos.svg -> folder-video.svg ->
+        # folder-blue-video.svg) to the blue icon.
         target="$(readlink "$link")"
+        hops=0
+        while [[ "$target" != */* && "$target" != *-blue* && -L "$places/$target" ]] && (( hops++ < 4 )); do
+            target="$(readlink "$places/$target")"
+        done
         [[ "$target" != */* && "$target" == *-blue* ]] || continue
         want="${target/-blue/-$color}"
         [[ -e "$places/$want" ]] || continue
