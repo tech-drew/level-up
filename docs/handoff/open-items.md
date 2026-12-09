@@ -15,7 +15,6 @@ Battery alerts, brightness keys, Bluetooth, Wi-Fi, suspend and lid, power profil
 
 ## Known gaps and bugs
 
-- Theme folders: the Level-Up icon theme's folders stay purple in every theme (see the four-theme screenshot). A per-theme icon color is not started.
 - Qt apps (Media Writer) are not themed. A possible fix is `QT_QPA_PLATFORMTHEME` with a Fedora package; not started.
 - `tests/installer/run.sh` user-name scan (`t_portable`): it greps with full file paths, so outside the VM, in a folder under `/home/<user>/`, it matches the user name in the path and fails. Fix: grep with paths relative to the repo. It passes in the VM.
 - The repo CHANGELOG has no entry for the M0 test VM. Add one only if the owner wants it.
