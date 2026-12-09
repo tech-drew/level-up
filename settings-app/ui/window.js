@@ -5,6 +5,7 @@ import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk?version=4.0';
 
 import * as store from '../lib/store.js';
+import {AppearancePage} from './appearance.js';
 import {DisplaysPage} from './displays.js';
 import {KeysPage} from './keys.js';
 import {MaintenancePage} from './maintenance.js';
@@ -19,6 +20,9 @@ const CSS = `
 .lu-screen.selected { border-color: var(--accent-bg-color);
                       background: color-mix(in srgb, var(--accent-bg-color) 30%, transparent); }
 .lu-screen.off { opacity: 0.5; border-style: dashed; }
+.lu-theme { padding: 10px; }
+.lu-theme.current { box-shadow: inset 0 0 0 3px var(--accent-bg-color); }
+.lu-theme-preview, .lu-bg-preview { border-radius: 6px; }
 `;
 
 function build(app, page) {
@@ -41,6 +45,8 @@ function build(app, page) {
 
     const stack = new Adw.ViewStack();
     stack.add_titled_with_icon(new DisplaysPage(ctx).widget, 'displays', 'Displays', 'video-display-symbolic');
+    stack.add_titled_with_icon(new AppearancePage(ctx).widget, 'appearance', 'Appearance',
+        'preferences-desktop-appearance-symbolic');
     stack.add_titled_with_icon(new KeysPage(ctx).widget, 'keys', 'Keyboard', 'input-keyboard-symbolic');
     stack.add_titled_with_icon(new PowerPage(ctx).widget, 'power', 'Power', 'battery-good-symbolic');
     stack.add_titled_with_icon(new MaintenancePage(ctx).widget, 'maintenance', 'Maintenance',

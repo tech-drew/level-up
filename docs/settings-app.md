@@ -1,12 +1,12 @@
 # Level-Up Settings (design, milestones M4 and M5)
 
-A small settings app for the Level-Up desktop: **Displays**, **Keyboard shortcuts**, **Power** (power profiles, lock and screen-off times) and **Maintenance** (automatic updates and backups, M5: [maintenance.md](maintenance.md)). GTK 4 + libadwaita in GJS (D-004), so it follows the Level-Up theme through `gtk.css` with no adapter.
+A small settings app for the Level-Up desktop: **Displays**, **Appearance** (theme, wallpaper, lock screen), **Keyboard shortcuts**, **Power** (power profiles, lock and screen-off times) and **Maintenance** (automatic updates and backups, M5: [maintenance.md](maintenance.md)). GTK 4 + libadwaita in GJS (D-004), so it follows the Level-Up theme through `gtk.css` with no adapter.
 
 Open it with **Super+I**, from the app launcher (Super+S, "Level-Up Settings"), or `level-up-settings` in a terminal.
 
 ## What it changes, and where
 
-The app writes only into its own folder, `~/.config/level-up/settings/`. It never edits a file the installer owns or a file you wrote. The one exception is the Maintenance page: its switches change system settings through `level-up-maintenance` and a password prompt ([maintenance.md](maintenance.md)).
+The app writes only into its own folder, `~/.config/level-up/settings/`. It never edits a file the installer owns or a file you wrote. Two pages hand their work to a command instead: Appearance runs `level-up-theme` (its files are in `~/.config/level-up/theme/` and `backgrounds/`, [theme-manager.md](theme-manager.md)), and the Maintenance page's switches change system settings through `level-up-maintenance` and a password prompt ([maintenance.md](maintenance.md)).
 
 | File | Read by | Holds |
 |---|---|---|
@@ -35,6 +35,13 @@ What the installer adds for the app:
 - Rotation is clockwise, as Sway reports it. kanshi counts the other way (kanshi `90` shows as Sway `270`; checked in the VM), so the app writes 90 as `270` and 270 as `90`.
 - **Duplicate** uses `wl-mirror`: a full-screen window on B that shows A. `level-up-mirror start A B | stop` starts or stops it (one copy only); each kanshi profile runs it with `exec`, so the choice survives reloads and replugging.
 - **Workspace per screen** writes `workspace N output X` lines and moves workspaces that already exist to their screen.
+
+## Appearance
+
+- **Theme**: a card per theme (the shipped ones and your own in `~/.config/level-up/themes/`), drawn in its colors: the bar, a focused window with text, an unfocused one. Click a card and the whole desktop changes at once (`level-up-theme apply`); the current one has a check mark. Level-Up comes first, then the dark themes, then the light ones.
+- **Wallpaper**: a preview and what it is (the theme's, or your image). **Choose Image…** opens a file picker (PNG or JPEG, starting in Pictures); **Use the theme's** goes back. Your image stays when you change the theme.
+- **Lock screen**: the same, with **Use the wallpaper** to go back.
+- The images are copied into `~/.config/level-up/backgrounds/`, so moving or deleting the original does not break them. The file manager's right-click **Set as Wallpaper** and **Set as Lock Screen** do the same.
 
 ## Keyboard shortcuts
 
@@ -88,15 +95,15 @@ bin/level-up-settings     bash: runs gjs -m on settings-app/main.js
 bin/level-up-mirror       bash: wl-mirror start/stop for Duplicate
 settings-app/main.js      command line or window
 settings-app/lib/         no GTK: sway.js (swaymsg), store.js (settings folder),
-                          displays.js, keys.js, idle.js, power.js, maintenance.js
-settings-app/ui/          window.js, displays.js, keys.js, power.js, maintenance.js
+                          displays.js, appearance.js, keys.js, idle.js, power.js, maintenance.js
+settings-app/ui/          window.js, displays.js, appearance.js, keys.js, power.js, maintenance.js
 tests/settings-app/unit.js  gjs unit tests of lib/ (run by tests/installer/run.sh)
 ```
 
 ## Tests
 
-- Unit (`tests/installer/run.sh`, needs gjs, so in the VM): snapping and layout, kanshi and Sway text, rotation mapping, key parsing and clashes, swayidle text (the defaults equal the seed file), the Maintenance page's text (times, results, pkexec's "cancelled").
-- Live, two screens (`tests/desktop/vm-desktop.sh`): arrange (drag in the window and from the command line), rotate, duplicate and extend, workspace per screen, a changed key that opens a terminal while the old one no longer does, idle times, power mode switch (placeholder driver); Maintenance (`--only maintenance`): both switches through the password prompt, Back up now, a restore, the timer firing.
+- Unit (`tests/installer/run.sh`, needs gjs, so in the VM): the theme list and what is in use (Appearance), snapping and layout, kanshi and Sway text, rotation mapping, key parsing and clashes, swayidle text (the defaults equal the seed file), the Maintenance page's text (times, results, pkexec's "cancelled").
+- Live, two screens (`tests/desktop/vm-desktop.sh`): Appearance (`--only appearance`): a theme card clicked in the window changes the bar, a wallpaper and a lock-screen image set from the command line and from Thunar's action; arrange (drag in the window and from the command line), rotate, duplicate and extend, workspace per screen, a changed key that opens a terminal while the old one no longer does, idle times, power mode switch (placeholder driver); Maintenance (`--only maintenance`): both switches through the password prompt, Back up now, a restore, the timer firing.
 
 ## Not in M4 or M5
 

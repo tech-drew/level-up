@@ -27,4 +27,26 @@
 	<other-files/>
 	<text-files/>
 </action>
+<action>
+	<icon>preferences-desktop-wallpaper</icon>
+	<name>Set as Wallpaper</name>
+	<submenu></submenu>
+	<unique-id>level-up-set-wallpaper</unique-id>
+	<command>level-up-background wallpaper %f</command>
+	<description>Use this image as the desktop wallpaper</description>
+	<range>1-1</range>
+	<patterns>*.png;*.PNG;*.jpg;*.JPG;*.jpeg;*.JPEG</patterns>
+	<image-files/>
+</action>
+<action>
+	<icon>system-lock-screen</icon>
+	<name>Set as Lock Screen</name>
+	<submenu></submenu>
+	<unique-id>level-up-set-lockscreen</unique-id>
+	<command>level-up-background lockscreen %f</command>
+	<description>Show this image on the lock screen</description>
+	<range>1-1</range>
+	<patterns>*.png;*.PNG;*.jpg;*.JPG;*.jpeg;*.JPEG</patterns>
+	<image-files/>
+</action>
 </actions>

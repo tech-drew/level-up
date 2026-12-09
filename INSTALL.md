@@ -40,7 +40,8 @@ sudo systemctl reboot
 You get the Level-Up login screen. Log in, and Sway starts with the Level-Up theme.
 
 - `Super + T` opens a terminal, `Super + S` the app launcher. All keys: [docs/keybindings.md](docs/keybindings.md).
-- Change the theme: `level-up-theme list`, then `level-up-theme apply midnight` (or `daylight`, `level-up`).
+- Change the theme: Level-Up Settings (Super+I) > Appearance, or `level-up-theme list`, then `level-up-theme apply nord` (also `gruvbox`, `everforest`, `catppuccin-mocha`, `rose-pine`, `midnight`, `daylight`, `solarized-light`, `level-up`).
+- Your own wallpaper or lock screen: Super+I > Appearance, right-click an image in Thunar (Set as Wallpaper, Set as Lock Screen), or `level-up-theme wallpaper ~/Pictures/photo.jpg`.
 
 ## Running it again
 

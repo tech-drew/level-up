@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# level-up-background wallpaper|lockscreen <image>: use an image as the wallpaper or
+# the lock screen, and say how it went in a notification. Thunar's right-click
+# "Set as Wallpaper" / "Set as Lock Screen" run it. The work is done by
+# level-up-theme (docs/theme-manager.md, "Your own wallpaper and lock screen").
+set -euo pipefail
+
+kind="${1:-}"
+file="${2:-}"
+case "$kind" in
+    wallpaper)  what="Wallpaper" ;;
+    lockscreen) what="Lock screen" ;;
+    *) echo "usage: level-up-background wallpaper|lockscreen <image>" >&2; exit 1 ;;
+esac
+[[ -n "$file" ]] || { echo "usage: level-up-background $kind <image>" >&2; exit 1; }
+
+rc=0
+out="$(level-up-theme "$kind" "$file" 2>&1)" || rc=$?
+name="$(basename -- "$file")"
+if (( rc == 0 || rc == 2 )); then
+    notify-send -a Level-Up -i preferences-desktop-wallpaper "$what changed" "$name" || true
+else
+    msg="$(printf '%s\n' "$out" | grep -m1 'level-up-theme: ' | sed 's/^level-up-theme: //')"
+    notify-send -a Level-Up -u critical -i dialog-error "$what not changed" "${msg:-$out}" || true
+    exit 1
+fi
