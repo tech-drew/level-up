@@ -25,7 +25,7 @@ Level-Up 3.1.0 adds an **Appearance** page and six more themes, lets you pick yo
 ### Verified (VM):
 - Upgrade from v3.0.0 (snapshot `m6-release`) with the one-liner from `develop`: 7 changes for each user, no errors; the Appearance checks 8/8.
 - `develop` (70ea101, the same code) from `clean-install` with the real one-liner (`vm-e2e.sh --github develop`): 20/20 for two users; `vm-desktop.sh` 38/38 (`lvtest`) and 11/11 (`qa-second`: session, menus, appearance); `run-in-vm.sh` 98 passed, 2 skipped (NVIDIA names; ShellCheck runs on the host, clean).
-- `release/v3.1.0` from `clean-install` with the real one-liner: RESULT_RELEASE.
+- `release/v3.1.0` from `clean-install` with the real one-liner from GitHub (`vm-e2e.sh --github release/v3.1.0`): 20/20 for two users.
 
 
 ## 2026-12-08 16:45 - README screenshots of the Sway edition
