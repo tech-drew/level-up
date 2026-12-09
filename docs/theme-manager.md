@@ -33,6 +33,7 @@ Apps never copy colors. Their own config *includes* the generated file, so chang
 |---|---|---|
 | `name` | Name shown to people | `Level-Up` |
 | `gtk_scheme` | `dark` or `light` | `dark` |
+| `icon_folders` | Folder color of the Papirus icons (optional): one of `adwaita black blue bluegrey breeze brown carmine cyan darkcyan deeporange green grey indigo magenta nordic orange palebrown paleorange pink red teal violet white yaru yellow`. Without it, the color nearest `accent` | `violet` |
 | `wallpaper` | An image file name, or a solid color | `level-up.png` or `#151a21` |
 | `font_mono` | Terminal, bar and launcher font | `Noto Sans Mono` |
 | `font_ui` | Window titles, notifications, lock screen | `Noto Sans` |
@@ -54,7 +55,7 @@ Apps never copy colors. Their own config *includes* the generated file, so chang
 
 Rules (checked on every apply; a bad palette changes nothing):
 
-- Every key above is required. Extra keys are allowed (a custom adapter may use them).
+- Every key above is required, except `icon_folders`. Extra keys are allowed (a custom adapter may use them).
 - Colors are `#rrggbb`. Templates add transparency where an app needs it.
 - Font names use letters, digits, spaces, `.`, `_` and `-` only.
 - `wallpaper` is a file name (no folders). It is looked up in the theme's own folder, then in `wallpapers/`.
@@ -89,6 +90,8 @@ The renderer also adds these keys:
 | `swaylock_wallpaper` | A full swaylock line: `image=<path>` or `color=rrggbb` |
 | `gtk_theme` | `Adwaita-dark` or `Adwaita` |
 | `gtk_adwaita_css` | The built-in GTK 3 stylesheet to start from: `gtk-contained-dark.css` or `gtk-contained.css` |
+| `icon_base` | The Papirus variant the icons start from: `Papirus-Dark` or `Papirus-Light` (from `gtk_scheme`) |
+| `icon_folders` | Added when the palette has none: the Papirus folder color nearest `accent` |
 
 An unknown placeholder is an error, so templates and palettes can't drift apart.
 
@@ -106,6 +109,7 @@ An unknown placeholder is an error, so templates and palettes can't drift apart.
 | `gtk3.css`, `gtk4.css` | GTK 3 (Thunar), GTK 4 | GTK 3: a theme slot (below). GTK 4: `@import` in `gtk-4.0/gtk.css` | gsettings |
 | `alacritty.toml` | Alacritty | `general.import` | Alacritty watches the file |
 | `btop.theme` | btop | linked as `btop/themes/level-up.theme`, `color_theme = "level-up"` | `SIGUSR2` |
+| `icons.conf` | GTK, Fuzzel | records the icon theme: Papirus-Dark or Papirus-Light, and the folder color. The reload step builds the icon theme from it (below) | gsettings |
 | `palette.conf` | anything else | read as data (Fastfetch, the screen picker, the settings app) | - |
 
 `palette.conf` here is the resolved palette: every key, including the added ones, one per line, sorted.
@@ -116,6 +120,12 @@ An unknown placeholder is an error, so templates and palettes can't drift apart.
 - GTK 3 only reloads its theme when the theme *name* changes. So the theme manager keeps two theme folders, `Level-Up-A` and `Level-Up-B` in `${XDG_DATA_HOME:-$HOME/.local/share}/themes/`. Both point at `gtk3.css`, and each apply switches `gtk-theme` to the other one. Running GTK 3 apps such as Thunar then redraw with the new colors.
 - `gtk3.css` starts from GTK's built-in Adwaita (dark or light) and recolors the main surfaces and the selection. It is a light touch, not a full theme. Every rule also covers `:backdrop` (a window without focus), or Adwaita's own backdrop colors would win.
 - `gtk4.css` sets the libadwaita colors. GTK 4 reads it when an app starts.
+
+### Icons
+
+The icons are **Papirus** (Fedora's `papirus-icon-theme`, `-dark` and `-light`), with the folders in the theme's color. Papirus ships every folder icon in 25 colors, and its own `folder.svg` is a link to `folder-blue.svg`. The icons step (`adapters/icons/reload.sh`) builds a small icon theme in `${XDG_DATA_HOME:-$HOME/.local/share}/icons/`: an `index.theme` that inherits Papirus-Dark (or Papirus-Light for a light theme), and for each of Papirus's blue folder links, a link with the same name to the theme's color. Nothing is copied and nothing needs root. It takes about a second (one `find` over Papirus's 26,000 place icons, one `awk` to match them, the links made in parallel), and nothing is rebuilt when the current icon theme already has the same base and color (a `.level-up-stamp` file in it).
+
+Like the GTK theme, it alternates between two names, `Level-Up-A` and `Level-Up-B`, because GTK only reloads icons when the icon theme's name changes; `gsettings` `icon-theme` is switched to the new one. `icons/Level-Up` links to the current one; Fuzzel uses that name (`icon-theme=Level-Up`).
 
 ## Applying a theme
 
@@ -190,7 +200,7 @@ The base configs must not set colors or fonts themselves, or they would override
 
 Tests live in `tests/theme-manager/` and run in the test VM only (`tests/theme-manager/run-in-vm.sh`; see its README).
 
-- **Unit tests** (`run.sh`, 62 checks): golden files for each of the nine themes, your own wallpaper and lock screen (copies, colors, back to the defaults, refused files, a deleted copy), bad palettes are refused with nothing changed, applying twice changes nothing, switching away and back gives the same files, `list` and `current`, user themes win, unknown placeholders, `sway -C`, `fuzzel --check-config`, reload hooks and their exit codes, no hard-coded home paths or user names, ShellCheck.
+- **Unit tests** (`run.sh`, 70 checks): golden files for each of the nine themes, the icon theme (folder links and chained links, both slots, nothing rebuilt when unchanged, no Papirus, the color from the palette or the accent), your own wallpaper and lock screen (copies, colors, back to the defaults, refused files, a deleted copy), bad palettes are refused with nothing changed, applying twice changes nothing, switching away and back gives the same files, `list` and `current`, user themes win, unknown placeholders, `sway -C`, `fuzzel --check-config`, reload hooks and their exit codes, no hard-coded home paths or user names, ShellCheck.
 - **Live test** (`live.sh`, 37 checks): a headless Sway session (Fedora Server 45 VM, snapshot `m1-apps`) with Waybar, Mako, two Alacritty windows (one running btop), Thunar, Fuzzel and swaylock. It applies `level-up`, then `daylight` while everything runs, and checks screen pixels against each palette and that no app restarted. Also run for level-up → midnight, midnight → daylight and daylight → level-up.
 
 What each app does on `apply`, as seen in the VM:

@@ -16,7 +16,7 @@ Level-Up installs, configures or references these open-source projects. All of t
 - **btop** - system monitor - Apache-2.0 License
 - **Noto fonts** and **Font Awesome** - fonts - SIL Open Font License
 - **Nerd Fonts** (Symbols Only) - icon font - SIL Open Font License (installed with its license file)
-- **Breeze icons** (KDE) - the base of the Level-Up icon theme - [GPL](/licenses/level-up-icon-theme.txt)
+- **Papirus icon theme** (Papirus Development Team) - the icons, recolored per theme by linking to its own folder colors - GPL-3.0 (installed from Fedora's `papirus-icon-theme` package)
 
 The Hyprland edition's configs (Hyprland, Hyprlock, Wofi) were removed in the Sway edition. They are kept in the `archive/hyprland` branch and the `v2.3-hyprland-final` tag, with their licenses.
 

@@ -250,7 +250,8 @@ check_desktop() {   # <name>
     expect "Sway focused border" "$x" $(( y + 100 )) 3 50 border_active
     # GTK 3: Thunar's file view, sidebar and selected place
     expect "Thunar file view" $(( x + w - 40 )) $(( y + h - 120 )) 20 20 bg
-    expect "Thunar sidebar" $(( x + 10 )) $(( y + h - 120 )) 20 20 bg_alt
+    # Low in the sidebar, under its last place: Papirus's place icons are larger and in color.
+    expect "Thunar sidebar" $(( x + 10 )) $(( y + h - 80 )) 20 20 bg_alt
     expect "Thunar selected place" $(( x + 150 )) $(( y + 60 )) 1 220 accent any
     read -r x y w h t < <(geom lu-term)
     expect "Sway unfocused title bar" $(( x + w - 20 )) $(( y - t + 6 )) 12 $(( t - 12 )) bg

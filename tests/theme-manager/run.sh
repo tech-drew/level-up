@@ -182,6 +182,8 @@ bad-size|s/^font_size=.*/font_size=big/
 bad-name|s/^name=.*/name=Bad*\/Name/
 no-wallpaper|s/^wallpaper=.*/wallpaper=nothing-here.png/
 wallpaper-folder|s/^wallpaper=.*/wallpaper=..\/level-up.png/
+bad-folders|s/^icon_folders=.*/icon_folders=purple/
+folders-spaces|s/^icon_folders=.*/icon_folders=blue grey/
 EOF
 }
 
@@ -360,8 +362,8 @@ t_hooks() {
     fi
     rc=0
     msg="$(lut hooks apply level-up 2>&1)" || rc=$?
-    if (( rc == 0 )) && [[ $(grep -c '^  [a-z]' <<<"$msg") == 8 ]]; then
-        pass "apply with no apps running: exit 0, all 8 reload hooks report"
+    if (( rc == 0 )) && [[ $(grep -c '^  [a-z]' <<<"$msg") == 9 ]]; then
+        pass "apply with no apps running: exit 0, all 9 reload hooks report"
     else
         fail "apply with no apps running (exit $rc):"$'\n'"$msg"
     fi
@@ -386,6 +388,91 @@ t_hooks() {
         pass "a failed reload gives exit 2, and the theme is still applied"
     else
         fail "failed hook not reported (exit $rc):"$'\n'"$msg"
+    fi
+}
+
+t_icons() {
+    local src="$WORK/papirus" data="$WORK/box/icons/data" hook p c msg dir a b
+    hook="$ROOT/theme-manager/adapters/icons/reload.sh"
+    # A small Papirus: like the real one, folder.svg is a link to folder-blue.svg.
+    for p in 16x16 48x48; do
+        mkdir -p "$src/Papirus/$p/places"
+        for c in blue violet; do
+            touch "$src/Papirus/$p/places/"{"folder-$c.svg","folder-$c-documents.svg","user-$c-home.svg","folder-$c-video.svg"}
+        done
+        ln -s folder-blue.svg "$src/Papirus/$p/places/folder.svg"
+        ln -s folder-blue-documents.svg "$src/Papirus/$p/places/folder-documents.svg"
+        ln -s user-blue-home.svg "$src/Papirus/$p/places/user-home.svg"
+        ln -s folder-blue-video.svg "$src/Papirus/$p/places/folder-video.svg"
+        ln -s folder-video.svg "$src/Papirus/$p/places/folder-videos.svg"
+    done
+    rm "$src/Papirus/16x16/places/user-violet-home.svg"
+    printf '%s\n' '[Icon Theme]' 'Name=Papirus' 'Directories=16x16/places,48x48/apps,48x48/places' '' \
+        '[16x16/places]' 'Size=16' 'Type=Fixed' '' '[48x48/apps]' 'Size=48' 'Type=Fixed' '' \
+        '[48x48/places]' 'Size=48' 'Type=Fixed' > "$src/Papirus/index.theme"
+    icons() {
+        mkdir -p "$data"
+        env -u DBUS_SESSION_BUS_ADDRESS XDG_RUNTIME_DIR=/nonexistent XDG_DATA_HOME="$data" \
+            LU_ICON_SOURCE="${ICON_SRC:-$src}" LU_ICON_BASE="$1" LU_ICON_FOLDERS="$2" bash "$hook" 2>&1
+    }
+    msg="$(icons Papirus-Dark violet)" || true
+    dir="$data/icons/Level-Up-A"
+    a="$src/Papirus/48x48/places"
+    if [[ "$(readlink "$data/icons/Level-Up")" == Level-Up-A \
+        && "$(readlink "$dir/48x48/places/folder.svg")" == "$a/folder-violet.svg" \
+        && "$(readlink "$dir/48x48/places/folder-documents.svg")" == "$a/folder-violet-documents.svg" \
+        && "$(readlink "$dir/48x48/places/folder-videos.svg")" == "$a/folder-violet-video.svg" \
+        && "$(readlink "$dir/16x16/places/folder.svg")" == "$src/Papirus/16x16/places/folder-violet.svg" \
+        && ! -e "$dir/16x16/places/user-home.svg" ]] \
+        && grep -qx 'Inherits=Papirus-Dark,Papirus,hicolor' "$dir/index.theme" \
+        && grep -qx 'Directories=16x16/places,48x48/places' "$dir/index.theme" \
+        && grep -qx '\[48x48/places\]' "$dir/index.theme" && ! grep -q 'apps' "$dir/index.theme" \
+        && [[ "$msg" == *"no D-Bus session"* ]]; then
+        pass "icons: Papirus-Dark with violet folders in Level-Up-A (links followed); a missing color is left to Papirus"
+    else
+        fail "icons: Level-Up-A is wrong ($msg)"
+    fi
+    msg="$(icons Papirus-Light blue)" || true
+    b="$data/icons/Level-Up-B"
+    if [[ "$(readlink "$data/icons/Level-Up")" == Level-Up-B && -d "$dir" \
+        && "$(readlink "$b/48x48/places/folder.svg")" == "$a/folder-blue.svg" ]] \
+        && grep -qx 'Inherits=Papirus-Light,Papirus,hicolor' "$b/index.theme" \
+        && [[ -z "$(find "$data/icons" -maxdepth 1 -name '.lu-icons-*')" ]]; then
+        pass "icons: the next apply builds Level-Up-B (GTK reloads on a new name); no temporary folders left"
+    else
+        fail "icons: the second slot is wrong ($msg)"
+    fi
+    msg="$(icons Papirus-Dark violet)" || true
+    if [[ "$(readlink "$data/icons/Level-Up")" == Level-Up-A ]]; then
+        pass "icons: and the one after that goes back to Level-Up-A"
+    else
+        fail "icons: did not switch back to Level-Up-A ($msg)"
+    fi
+    msg="$(icons Papirus-Dark violet)" || true
+    if [[ "$(readlink "$data/icons/Level-Up")" == Level-Up-A && "$msg" == *"(unchanged)"* ]]; then
+        pass "icons: the same base and color again: nothing is rebuilt"
+    else
+        fail "icons: same colors rebuilt or switched ($msg)"
+    fi
+    msg="$(ICON_SRC="$WORK/none" icons Papirus-Dark violet)" || true
+    if [[ "$msg" == *"Papirus is not installed; skipped"* ]]; then
+        pass "icons: without Papirus the step is skipped"
+    else
+        fail "icons: without Papirus: $msg"
+    fi
+    # Folder color: the palette's icon_folders=, else the one nearest the accent.
+    dir="$(user_themes iconpal)"
+    mkdir -p "$dir/orangey" "$dir/greyish"
+    sed -e '/^icon_folders=/d' -e 's/^accent=.*/accent=#fe8019/' "$ROOT/themes/level-up/palette.conf" > "$dir/orangey/palette.conf"
+    sed -e '/^icon_folders=/d' -e 's/^accent=.*/accent=#8a8a90/' "$ROOT/themes/level-up/palette.conf" > "$dir/greyish/palette.conf"
+    lut iconpal apply --no-reload orangey >/dev/null && a="$(cat "$(out_dir iconpal)/icons.conf")"
+    lut iconpal apply --no-reload greyish >/dev/null && b="$(cat "$(out_dir iconpal)/icons.conf")"
+    if [[ "$a" == *$'\nfolders=orange'* && "$b" == *$'\nfolders=grey'* && "$a" == *$'\nbase=Papirus-Dark'* ]] \
+        && grep -qx 'folders=violet' "$GOLDEN/level-up/icons.conf" \
+        && grep -qx 'base=Papirus-Light' "$GOLDEN/daylight/icons.conf"; then
+        pass "icons: the palette's icon_folders, else the color nearest the accent (orange, grey)"
+    else
+        fail "icons: folder color from the palette: [$a] [$b]"
     fi
 }
 
@@ -436,6 +523,7 @@ t_template_errors
 t_sway_validation
 t_fuzzel_config
 t_hooks
+t_icons
 t_portable
 t_shellcheck
 

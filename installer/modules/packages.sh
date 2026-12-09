@@ -13,7 +13,7 @@ LU_PKGS_DESKTOP=(
     sway sway-config-minimal swaybg swaylock waybar fuzzel mako
     xorg-x11-server-Xwayland mesa-dri-drivers
     dconf gsettings-desktop-schemas dbus-tools dbus-daemon xdg-user-dirs
-    adwaita-icon-theme hicolor-icon-theme
+    adwaita-icon-theme hicolor-icon-theme papirus-icon-theme papirus-icon-theme-dark papirus-icon-theme-light
     pipewire wireplumber pipewire-pulseaudio pipewire-alsa
     wl-clipboard grim slurp brightnessctl playerctl
     swayidle mate-polkit libnotify jq
