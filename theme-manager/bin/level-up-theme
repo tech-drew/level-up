@@ -36,7 +36,10 @@ COLOR_KEYS=(bg bg_alt fg fg_dim accent accent_hover accent_active accent_fg
     urgent warn ok border_active border_inactive
     color0 color1 color2 color3 color4 color5 color6 color7
     color8 color9 color10 color11 color12 color13 color14 color15)
-DERIVED_KEYS=(theme wallpaper_file sway_wallpaper swaylock_wallpaper gtk_theme gtk_adwaita_css)
+DERIVED_KEYS=(theme wallpaper_file sway_wallpaper swaylock_wallpaper gtk_theme gtk_adwaita_css icon_base)
+# Folder colors of the Papirus icon theme (icon_folders= in a palette; optional).
+FOLDER_COLORS=(adwaita black blue bluegrey breeze brown carmine cyan darkcyan deeporange green
+    grey indigo magenta nordic orange palebrown paleorange pink red teal violet white yaru yellow)
 
 RE_SKIP='^[[:space:]]*(#.*)?$'
 RE_LINE='^([a-z][a-z0-9_]*)=(.*)$'
@@ -157,6 +160,38 @@ check_palette() {
         P[gtk_theme]="Adwaita"
         P[gtk_adwaita_css]="gtk-contained.css"
     fi
+    # Icons: Papirus with folders in the theme's color (adapters/icons). Without
+    # icon_folders= the folder color nearest the accent is used.
+    if [[ -v "P[icon_folders]" ]]; then
+        [[ "${P[icon_folders]}" =~ ^[a-z]+$ && " ${FOLDER_COLORS[*]} " == *" ${P[icon_folders]} "* ]] \
+            || die "$file: 'icon_folders' must be one of: ${FOLDER_COLORS[*]}"
+    else
+        P[icon_folders]="$(folder_color_for "${P[accent]}")"
+    fi
+    if [[ "${P[gtk_scheme]}" == dark ]]; then P[icon_base]="Papirus-Dark"; else P[icon_base]="Papirus-Light"; fi
+}
+
+# The Papirus folder color nearest a #rrggbb color, by hue (grey when nearly gray).
+folder_color_for() {
+    local hex="${1#\#}" r g b max min d h
+    r=$((16#${hex:0:2})); g=$((16#${hex:2:2})); b=$((16#${hex:4:2}))
+    max=$r; (( g > max )) && max=$g; (( b > max )) && max=$b
+    min=$r; (( g < min )) && min=$g; (( b < min )) && min=$b
+    d=$(( max - min ))
+    if (( d < 40 )); then echo grey; return; fi
+    if (( max == r )); then h=$(( (60 * (g - b) / d + 360) % 360 ))
+    elif (( max == g )); then h=$(( 60 * (b - r) / d + 120 ))
+    else h=$(( 60 * (r - g) / d + 240 )); fi
+    if   (( h < 15 || h >= 345 )); then echo red
+    elif (( h < 40 )); then echo orange
+    elif (( h < 65 )); then echo yellow
+    elif (( h < 150 )); then echo green
+    elif (( h < 185 )); then echo teal
+    elif (( h < 200 )); then echo cyan
+    elif (( h < 245 )); then echo blue
+    elif (( h < 280 )); then echo violet
+    elif (( h < 320 )); then echo magenta
+    else echo pink; fi
 }
 
 sorted_keys() { printf '%s\n' "${!P[@]}" | LC_ALL=C sort; }
