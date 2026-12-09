@@ -11,7 +11,10 @@ VM `level-up-test` (libvirt session, Fedora Server 45). Never test on the develo
 | `m2-desktop` | + real M2 one-liner for `lvtest` and `qa-second` |
 | `m3-desktop` | + M3 for both users, second-screen kernel arg, ShellCheck, Firefox/OBS test profiles. |
 | `m4-settings` | + M4 (`feature/settings-app` from the e2e bundle) for both users, after the full test run. |
-| `m5-maintenance` | + M5 (`feature/maintenance` from the e2e bundle) for both users, after the full test run; automatic updates on, backups off, ShellCheck installed. **Start M6 here** |
+| `m5-maintenance` | + M5 (`feature/maintenance` from the e2e bundle) for both users, after the full test run; automatic updates on, backups off, ShellCheck installed. |
+| `m6-release-candidate` | + the real one-liner from `release/v3.0.0` (4817837's parent 2e9b0b0) for both users, after the full test run. |
+| `m6-release` | clean-install + the real one-liner from `main` after the v3.0.0 merge (4dba39e), both users, login checked. |
+| `appearance` | clean-install + `feature/appearance` (e2e bundle) for both users, after its tests (unit, e2e, desktop). **Latest** |
 
 `vm.sh revert` loses anything installed after the snapshot.
 
@@ -24,6 +27,7 @@ tests/installer/vm-e2e.sh --github develop  # the real one-liner
 tests/installer/run-in-vm.sh              # unit tests (needs ShellCheck in the VM)
 tests/desktop/vm-desktop.sh [--user U] [--only CHECK] --out DIR   # live desktop test, two screens
 tests/vm/session.sh login|run|shot|vmshot|logout|password|unlock|keys|type ...
+tests/vm/readme-shots.sh [--user U]       # re-take the README screenshots (project-screenshots/sway-*)
 ```
 
 Long tests (e2e about 10 minutes, desktop about 5): run them in the background, write output to the evidence folder, and grep the result lines (`grep -E '^(ok|FAIL)|passed'`) instead of reading the whole log.

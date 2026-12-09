@@ -1,20 +1,22 @@
 #!/usr/bin/env bash
-# Level-Up power menu: Lock, Log out, Suspend, Restart, Shut down, in Fuzzel.
-# Opened with Super+X or the power icon in Waybar.
+# Level-Up menu, in Fuzzel: Settings, Appearance, Lock, Log out, Suspend, Restart,
+# Shut down. Opened with Super+X or the power icon at the left of the bar.
 set -euo pipefail
 
 lock_conf="${XDG_CONFIG_HOME:-$HOME/.config}/level-up/theme/swaylock.conf"
-choices=("Lock" "Log out" "Suspend" "Restart" "Shut down")
+choices=("Settings" "Appearance" "Lock" "Log out" "Suspend" "Restart" "Shut down")
 
 i="$(printf '%s\n' "${choices[@]}" \
-    | fuzzel --dmenu --index --no-sort --only-match --minimal-lines --width 20 --prompt 'Power: ')" \
+    | fuzzel --dmenu --index --no-sort --only-match --minimal-lines --width 20 --prompt 'Menu: ')" \
     || exit 0
 [[ "$i" =~ ^[0-9]+$ ]] || exit 0
 
 case "${choices[i]:-}" in
-    "Lock")      exec swaylock -f -C "$lock_conf" ;;
-    "Log out")   exec swaymsg exit ;;
-    "Suspend")   exec systemctl suspend ;;
-    "Restart")   exec systemctl reboot ;;
-    "Shut down") exec systemctl poweroff ;;
+    "Settings")   exec level-up-settings ;;
+    "Appearance") exec level-up-settings --page appearance ;;
+    "Lock")       exec swaylock -f -C "$lock_conf" ;;
+    "Log out")    exec swaymsg exit ;;
+    "Suspend")    exec systemctl suspend ;;
+    "Restart")    exec systemctl reboot ;;
+    "Shut down")  exec systemctl poweroff ;;
 esac

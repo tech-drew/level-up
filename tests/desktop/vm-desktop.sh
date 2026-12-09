@@ -24,6 +24,10 @@
 #   maintenance Level-Up Settings, Maintenance: the updates and backup switches (password
 #               prompts), "Back up now", a restore, the backup timer firing (a test
 #               drop-in), "level-up-settings updates on", a check-only dnf5-automatic run
+#   appearance  the bar's layout; Level-Up Settings, Appearance: a theme card clicked in the
+#               window (the bar changes color), a wallpaper picked in the window's file
+#               picker, a lock-screen image from Thunar's action (notification, and the
+#               locked screen shows it); back to the defaults
 #
 # The screens: left "Virtual-2" 1024x768, solid green; right "Virtual-1" 1280x800.
 # The VM's second screen needs the kernel setting video=Virtual-2:...e (no viewer is
@@ -49,7 +53,7 @@ while (( $# )); do
         --user) U="${2:?}"; shift 2 ;;
         --out)  OUT="${2:?}"; shift 2 ;;
         --only) ONLY="${2:?}"; shift 2 ;;
-        *)      sed -n '2,29p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 1 ;;
+        *)      sed -n '2,33p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 1 ;;
     esac
 done
 
@@ -411,6 +415,20 @@ mouse_drag() {
     in_session 'swaymsg -q input type:pointer accel_profile adaptive'
     sleep 1
 }
+# Turn the VM mouse's wheel <clicks> times down (negative: up) at x y; GTK scrolls
+# about 74 pixels a click. Sway's "seat cursor press button5" scrolls only a little.
+mouse_wheel() {
+    local ps2 tablet i dz=-1 n="$3"
+    (( n < 0 )) && { dz=1; n=$(( -n )); }
+    ps2="$(hmp 'info mice' | sed -n 's/^[ *]*Mouse #\([0-9]*\): .*PS\/2.*/\1/p')"
+    tablet="$(hmp 'info mice' | sed -n 's/^[ *]*Mouse #\([0-9]*\): .*Tablet.*/\1/p')"
+    in_session "swaymsg -q seat seat0 cursor set $1 $2"
+    sleep 0.3
+    hmp "mouse_set $ps2" >/dev/null
+    for (( i = 0; i < n; i++ )); do hmp "mouse_move 0 0 $dz" >/dev/null; sleep 0.05; done
+    hmp "mouse_set $tablet" >/dev/null
+    sleep 1
+}
 settings_open() {
     in_session "rm -f /tmp/lu-settings-$U.json; swaymsg -q exec 'env LEVEL_UP_SETTINGS_DEBUG=/tmp/lu-settings-$U.json level-up-settings --page $1'"
 }
@@ -636,9 +654,124 @@ if want maintenance; then
         sudo rm -rf /var/lib/level-up/backup /var/lib/level-up/backup-status.json /etc/level-up/backup.conf /etc/level-up/backup.key; true"
 fi
 
+# ---------------------------------------------------------------- appearance
+
+# The color of pixel <x>,<y> of a PNG, as rrggbb (lower case).
+pixel() { magick "$1" -format "%[hex:p{$2,$3}]" info: | tr 'A-F' 'a-f' | cut -c1-6; }
+
+if want appearance; then
+    in_session 'pkill -x swayidle || true'
+    if in_session 'pgrep -x swaylock' >/dev/null; then sess unlock "$U"; sleep 2; fi
+    in_session 'pkill -f "[s]ettings-app/main.js" || true; level-up-theme apply level-up >/dev/null 2>&1
+        level-up-theme wallpaper default >/dev/null 2>&1; level-up-theme lockscreen wallpaper >/dev/null 2>&1
+        mkdir -p ~/Pictures; rm -f ~/Pictures/lu-test-*.png' || true
+    for c in red:ff0000 blue:0000ff; do
+        magick -size 640x400 "xc:#${c#*:}" "png:$WORK/lu-test-${c%%:*}.png"
+        VM_USER="$U" "$VM" ssh "cat > ~/Pictures/lu-test-${c%%:*}.png" < "$WORK/lu-test-${c%%:*}.png"
+    done
+
+    # The bar: the original layout (menu and clock left, workspaces middle, tray,
+    # network, sound, battery right).
+    shot appearance-start.png
+    magick "$OUT/appearance-start.png" -crop 1280x30+0+0 "$OUT/appearance-bar.png"
+    l="$(in_session 'grep -v "^[[:space:]]*//" ~/.config/waybar/config.jsonc | jq -c "[.\"modules-left\", .\"modules-center\", .\"modules-right\"]"')"
+    if [[ "$l" == '[["custom/power","clock"],["sway/workspaces","sway/mode"],["tray","network","pulseaudio","battery"]]' ]] \
+        && [[ "$(pixel "$OUT/appearance-start.png" 400 5)" == 7b5cff ]]; then
+        pass "bar: menu and clock left, workspaces middle, tray, network, sound, battery right (appearance-bar.png)"
+    else
+        fail "bar: modules $l, color $(pixel "$OUT/appearance-start.png" 400 5)"
+    fi
+
+    # A theme card clicked in the window changes the whole desktop.
+    settings_open appearance
+    if wait_at theme:gruvbox >/dev/null; then
+        sleep 1
+        shot settings-appearance.png
+        click_at theme:gruvbox
+        if wait_in 15 '[ "$(level-up-theme current)" = gruvbox ]'; then
+            sleep 2
+            shot appearance-gruvbox.png
+            p="$(pixel "$OUT/appearance-gruvbox.png" 400 5)"
+            if [[ "$p" == fe8019 ]]; then
+                pass "appearance: the Gruvbox card in the window changes the theme; the bar is orange (appearance-gruvbox.png)"
+            else
+                fail "appearance: Gruvbox applied, but the bar is #$p (want #fe8019)"
+            fi
+        else
+            fail "appearance: clicking the Gruvbox card did not change the theme ($(in_session 'level-up-theme current'))"
+        fi
+        # Wallpaper from the window's file picker: scroll down to it, type the path, Enter.
+        read -r wx wy <<< "$(wait_at theme:level-up)"
+        mouse_wheel "$wx" "$wy" 15
+        click_at wallpaper:choose
+        if wait_in 10 'swaymsg -t get_tree -r | jq -e "[.. | objects | select(.app_id? == \"xdg-desktop-portal-gtk\")] | length > 0" >/dev/null'; then
+            sleep 1
+            sess type "/home/$U/Pictures/lu-test-red.png"
+            sleep 0.5; sess keys KEY_ENTER
+            wait_in 5 'grep -q "^wallpaper=wallpaper-" ~/.config/level-up/backgrounds/backgrounds.conf' || sess keys KEY_ENTER
+            if wait_in 15 'grep -q "^wallpaper=wallpaper-.*\.png$" ~/.config/level-up/backgrounds/backgrounds.conf'; then
+                sleep 2
+                shot appearance-wallpaper.png
+                p="$(pixel "$OUT/appearance-wallpaper.png" 5 775)"
+                if [[ "$p" == ff0000 && "$(in_session 'level-up-theme current')" == gruvbox ]]; then
+                    pass "appearance: an image picked in the window's file picker is the wallpaper (red corner); the theme stays (appearance-wallpaper.png)"
+                else
+                    fail "appearance: wallpaper set, but the corner is #$p (want #ff0000)"
+                fi
+            else
+                fail "appearance: the file picker did not set the wallpaper ($(in_session 'cat ~/.config/level-up/backgrounds/backgrounds.conf 2>&1 | tail -n2 | tr "\n" " "'))"
+            fi
+        else
+            fail "appearance: Choose Image did not open a file picker"
+        fi
+    else
+        fail "appearance: the window did not open on Appearance"
+    fi
+    in_session 'pkill -f "[s]ettings-app/main.js" || true'
+
+    # Lock screen from Thunar's "Set as Lock Screen" (the command it runs), with a notification.
+    n="$(in_session 'grep -c "<command>level-up-background \(wallpaper\|lockscreen\) %f</command>" ~/.config/Thunar/uca.xml')"
+    in_session 'makoctl dismiss -a; level-up-background lockscreen ~/Pictures/lu-test-blue.png' >/dev/null 2>&1 || true
+    sleep 1
+    note="$(in_session 'makoctl list | sed -n 1p' 2>/dev/null || true)"
+    if [[ "$n" == 2 ]] && in_session 'grep -q "^image=.*/backgrounds/lockscreen-.*\.png$" ~/.config/level-up/theme/swaylock.conf' \
+        && [[ "$note" == *": Lock screen changed" ]]; then
+        pass "appearance: Thunar's two actions are installed; Set as Lock Screen changes the lock screen and says so"
+    else
+        fail "appearance: Thunar actions $n (want 2), notification '$note', swaylock: $(in_session 'grep "^image\|^color" ~/.config/level-up/theme/swaylock.conf')"
+    fi
+    # swayidle is stopped here, so start the lock screen the way the menu's Lock does.
+    in_session 'swaymsg -q exec "swaylock -f -C ~/.config/level-up/theme/swaylock.conf"'
+    if wait_in 10 'pgrep -x swaylock'; then
+        sleep 2
+        sess vmshot "$OUT/appearance-lock.png" 0
+        p="$(pixel "$OUT/appearance-lock.png" 10 10)"
+        if [[ "$p" == 0000ff ]]; then
+            pass "appearance: the lock screen shows the chosen image (appearance-lock.png)"
+        else
+            fail "appearance: the lock screen corner is #$p (want #0000ff)"
+        fi
+        sess unlock "$U"; sleep 2
+    else
+        fail "appearance: the screen did not lock"
+    fi
+
+    # Back to the defaults; the copies go.
+    in_session 'level-up-theme wallpaper default >/dev/null 2>&1; level-up-theme lockscreen wallpaper >/dev/null 2>&1
+        level-up-theme apply level-up >/dev/null 2>&1; rm -f ~/Pictures/lu-test-*.png; true'
+    if [[ -z "$(in_session 'ls ~/.config/level-up/backgrounds/ | grep -v "^backgrounds.conf$" || true')" ]] \
+        && in_session 'grep -q "^image=.*/wallpapers/level-up.png$" ~/.config/level-up/theme/swaylock.conf'; then
+        pass "appearance: back to the theme's wallpaper and lock screen; the copies are removed"
+    else
+        fail "appearance: reset left $(in_session 'ls ~/.config/level-up/backgrounds/')"
+    fi
+    in_session 'swaymsg -q output Virtual-2 bg "#00ff00" solid_color'
+fi
+
 # ---------------------------------------------------------------- end
 
-VM_USER="$U" "$VM" ssh 'sudo ausearch -m avc -ts boot 2>/dev/null || true' > "$OUT/selinux-denials.txt"
+# A time limit: once this ssh call hung for two hours.
+timeout 120 env VM_USER="$U" "$VM" ssh 'sudo ausearch -m avc -ts boot 2>/dev/null || true' < /dev/null > "$OUT/selinux-denials.txt" || echo "denied: could not read the audit log" >> "$OUT/selinux-denials.txt"
 if grep -q denied "$OUT/selinux-denials.txt"; then
     fail "SELinux denials since boot (see $OUT/selinux-denials.txt)"
 else

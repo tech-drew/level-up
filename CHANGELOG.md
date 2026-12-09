@@ -6,6 +6,54 @@
 - Initial development began around July 2025. Early changes from the first couple of months were not consistently documented, as the project was not yet being actively tracked.
 - I'm new to GitHub, Linux, scripting and programming, so this changelog format may evolve as I learn.
 
+## 2026-12-08 16:46 - Version 3.1.0: Appearance (release)
+
+Level-Up 3.1.0 adds an **Appearance** page and six more themes, lets you pick your own wallpaper and lock-screen picture, and brings Waybar back to the original Level-Up layout. The two entries below have the details.
+
+### Added:
+- **Nine themes** (six new: Nord, Gruvbox Dark, Everforest, Catppuccin Mocha, Rose Pine, Solarized Light), shown as cards in Level-Up Settings > **Appearance**; one click recolors the whole desktop.
+- **Your own wallpaper and lock screen**: from the Appearance page, Thunar's right-click **Set as Wallpaper** / **Set as Lock Screen**, or `level-up-theme wallpaper|lockscreen`. Your choice stays when you change the theme.
+- The menu (Super+X, or the power icon on the bar) opens **Settings** and **Appearance**.
+- README screenshots of the Sway edition, and `tests/vm/readme-shots.sh` to re-take them.
+
+### Updated:
+- **Waybar** in the original Level-Up layout: the menu and the clock on the left, the workspaces in the middle, the tray, network, sound and battery on the right.
+
+### Removed:
+- The bar's brightness, CPU, memory, keep-awake, Bluetooth and launcher modules (the brightness keys still work; Bluetooth Manager is in the app launcher).
+
+### Verified (VM):
+- Upgrade from v3.0.0 (snapshot `m6-release`) with the one-liner from `develop`: 7 changes for each user, no errors; the Appearance checks 8/8.
+- `develop` (70ea101, the same code) from `clean-install` with the real one-liner (`vm-e2e.sh --github develop`): 20/20 for two users; `vm-desktop.sh` 38/38 (`lvtest`) and 11/11 (`qa-second`: session, menus, appearance); `run-in-vm.sh` 98 passed, 2 skipped (NVIDIA names; ShellCheck runs on the host, clean).
+- `release/v3.1.0` from `clean-install` with the real one-liner from GitHub (`vm-e2e.sh --github release/v3.1.0`): 20/20 for two users.
+
+
+## 2026-12-08 16:45 - README screenshots of the Sway edition
+
+### Added:
+- Six screenshots in the README, taken in the test VM at 2560x1600 like the Hyprland edition's: the desktop, Alacritty with Fastfetch next to Thunar, btop, the Fuzzel launcher, Level-Up Settings > Appearance, and the same two apps in four themes (`project-screenshots/sway-*`).
+- `tests/vm/readme-shots.sh`: re-takes them in the VM (one big screen, default theme and wallpaper; btop's network box hidden because in the VM it shows the host's LAN address).
+
+
+## 2026-12-08 14:32 - Appearance: themes, wallpaper, lock screen and the original bar
+
+An **Appearance** page in Level-Up Settings, six more themes, your own wallpaper and lock-screen picture, and Waybar back in the original Level-Up layout. Design: `docs/theme-manager.md`, `docs/settings-app.md`, `docs/desktop.md`.
+
+### Added:
+- **Six themes** from well-known color schemes (MIT, credits in `licenses/themes.txt`): Nord, Gruvbox Dark, Everforest, Catppuccin Mocha, Rose Pine (dark) and Solarized Light. Nine in all.
+- Level-Up Settings, **Appearance** (Super+I, or the menu): a card per theme drawn in its colors (click to use it), and pickers for the **wallpaper** and the **lock screen** picture, each with a way back to the default.
+- `level-up-theme wallpaper|lockscreen <image|#rrggbb|default>` and `level-up-theme backgrounds`. The image (PNG or JPEG) is copied into `~/.config/level-up/backgrounds/`; your choice stays when you change the theme; the lock screen shows the wallpaper unless you chose one for it.
+- Thunar: right-click a PNG or JPEG, **Set as Wallpaper** or **Set as Lock Screen** (`level-up-background`, with a notification). These were in the v2 brief but missing from v3.0.0.
+- The menu (Super+X, or the power icon) starts with **Settings** and **Appearance**.
+
+### Updated:
+- **Waybar** is back to the original layout: the menu and the clock on the left, the workspaces in the middle, the tray, network, sound and battery on the right; bold text, numbers before icons. The brightness, CPU, memory, keep-awake, Bluetooth and launcher modules are gone (the brightness keys still work; Bluetooth Manager is in the app launcher).
+- Docs: README, INSTALL, `desktop.md`, `settings-app.md`, `theme-manager.md`, `keybindings.md`.
+
+### Verified (VM, two screens):
+- `vm-e2e.sh` from `clean-install`: 20/20 (both users). `tests/theme-manager/run.sh`: 62 passed (golden files for all nine themes; 12 new checks for wallpaper and lock screen). `run-in-vm.sh`: 98 passed, 0 failed, 2 skipped (NVIDIA names, ShellCheck: run on the host).
+- `vm-desktop.sh`: the full run for `lvtest` (all earlier checks still pass), and `--only appearance` for both users: the bar's layout, a theme card clicked in the window turns the bar orange (Gruvbox), a wallpaper picked in the window's file picker, a lock-screen picture from Thunar's action (notification, and the locked screen shows it), back to the defaults.
+
 ## 2026-12-08 12:13 - Version 3.0.0: the Sway edition (release, milestone M6)
 
 Level-Up 3.0.0 replaces the Hyprland edition for Fedora KDE Plasma with a Sway desktop on a minimal Fedora Server 45, installed by one command and built only from Fedora's own repositories. The Hyprland edition is kept in the `archive/hyprland` branch and the `v2.3-hyprland-final` tag. The entries below (M1 to M5) have the details.

@@ -41,7 +41,7 @@ mod_desktop() {
         # Tell a running systemd user manager; without one it reads the file at the next login.
         systemctl --user daemon-reload >> "$LU_LOG" 2>&1 || true
     fi
-    for b in level-up-fastfetch level-up-power-menu level-up-windows level-up-screen-chooser \
+    for b in level-up-fastfetch level-up-power-menu level-up-windows level-up-screen-chooser level-up-background \
         level-up-battery-watch level-up-screenshot level-up-settings level-up-mirror; do
         ensure_link "$LEVEL_UP_ROOT/bin/$b" "$LU_BIN/$b"
     done

@@ -1,9 +1,11 @@
 // Unit tests for the settings app's lib/ (no window, no Sway). Run from the repo:
 //   gjs -m tests/settings-app/unit.js      (tests/installer/run.sh runs it)
 // Prints "ok    <name>" or "FAIL  <name>: <why>" per test.
+import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import System from 'system';
 
+import * as ap from '../../settings-app/lib/appearance.js';
 import * as d from '../../settings-app/lib/displays.js';
 import * as idle from '../../settings-app/lib/idle.js';
 import * as k from '../../settings-app/lib/keys.js';
@@ -264,6 +266,75 @@ t('maintenance: the helper\'s usage and the docs list the same backup commands',
         ok(doc.includes(`level-up-maintenance ${c}`), `doc: ${c}`);
     }
 });
+
+// ---------------------------------------------------------------- appearance
+
+const tmp = GLib.dir_make_tmp('lu-appearance-XXXXXX');
+const put = (rel, text) => {
+    const p = `${tmp}/${rel}`;
+    GLib.mkdir_with_parents(GLib.path_get_dirname(p), 0o755);
+    GLib.file_set_contents(p, text);
+};
+const palette = (name, scheme, accent) => [`# ${name}`, `name=${name}`, `gtk_scheme=${scheme}`,
+    ...ap.CARD_KEYS.map(k => `${k}=${k === 'accent' ? accent : '#102030'}`)].join('\n');
+
+t('appearance: key=value files (comments, blanks, first value wins, CR)', () => {
+    eq(ap.parseConf('# c\n\nname=Nord  \r\nname=Other\nbad line\nbg=#2E3440\n'), {name: 'Nord', bg: '#2E3440'});
+    eq(ap.parseConf(null), {});
+});
+
+t('appearance: themes: yours win, bad ones are left out, Level-Up first, then dark, then light', () => {
+    put('shipped/level-up/palette.conf', palette('Level-Up', 'dark', '#7B5CFF'));
+    put('shipped/zeta/palette.conf', palette('Zeta', 'dark', '#111111'));
+    put('shipped/alpha/palette.conf', palette('Alpha', 'light', '#222222'));
+    put('shipped/beta/palette.conf', palette('Beta', 'dark', '#333333'));
+    put('shipped/Bad Name/palette.conf', palette('Bad', 'dark', '#444444'));
+    put('shipped/broken/palette.conf', 'name=Broken\naccent=blue\n');
+    put('user/zeta/palette.conf', palette('My Zeta', 'dark', '#abcdef'));
+    const list = ap.themes({user: `${tmp}/user`, shipped: `${tmp}/shipped`});
+    eq(list.map(x => `${x.id}:${x.name}:${x.scheme}:${x.yours}`),
+        ['level-up:Level-Up:dark:false', 'beta:Beta:dark:false', 'zeta:My Zeta:dark:true', 'alpha:Alpha:light:false']);
+    eq(list[0].colors.accent, '#7b5cff');
+    eq(ap.themes({user: `${tmp}/none`, shipped: `${tmp}/none`}), []);
+});
+
+t('appearance: the shipped themes all load (9), Level-Up first, the light ones last', () => {
+    const list = ap.themes({user: `${tmp}/none`});
+    eq(list.length, 9);
+    eq(list[0].id, 'level-up');
+    eq(list.slice(-2).map(x => x.scheme), ['light', 'light']);
+});
+
+t('appearance: what is in use: theme, wallpaper, lock screen (yours or the theme\'s)', () => {
+    put('cfg/theme/palette.conf', 'theme=nord\nsway_wallpaper=#242933 solid_color\nswaylock_wallpaper=color=242933\n');
+    eq(ap.current(`${tmp}/cfg`), {theme: 'nord', wallpaper: {own: false, file: '', color: '#242933'},
+        lockscreen: {own: false, file: '', color: '#242933'}});
+    put('cfg/theme/palette.conf', 'theme=nord\nsway_wallpaper="/h/my pics/w.png" fill\nswaylock_wallpaper=image=/b/l.jpg\n');
+    put('cfg/backgrounds/backgrounds.conf', '# x\nwallpaper=wallpaper-0123456789ab.png\nlockscreen=\n');
+    eq(ap.current(`${tmp}/cfg`), {theme: 'nord', wallpaper: {own: true, file: '/h/my pics/w.png', color: ''},
+        lockscreen: {own: false, file: '/b/l.jpg', color: ''}});
+    eq(ap.current(`${tmp}/nothing`).theme, '');
+});
+
+t('appearance: level-up-theme results (done, reload failed, refused)', () => {
+    eq(ap.outcome(0, 'Applied theme "Nord"'), {ok: true, message: ''});
+    eq(ap.outcome(2, 'x').ok, true);
+    eq(ap.outcome(1, 'level-up-theme: \'/x.gif\' is not a PNG or JPEG image\n'),
+        {ok: false, message: '\'/x.gif\' is not a PNG or JPEG image'});
+    eq(ap.outcome(1, ''), {ok: false, message: 'failed (1)'});
+});
+
+t('appearance: the theme command, its docs and the CLI path agree', () => {
+    ok(GLib.file_test(ap.CLI, GLib.FileTest.IS_EXECUTABLE), `${ap.CLI} is not executable`);
+    const cli = repoFile('theme-manager/bin/level-up-theme');
+    const doc = repoFile('docs/theme-manager.md');
+    for (const c of ['wallpaper <image|#rrggbb|default>', 'lockscreen <image|#rrggbb|wallpaper>', 'backgrounds']) {
+        ok(cli.includes(`level-up-theme ${c}`), `cli: ${c}`);
+        ok(doc.includes(`level-up-theme ${c}`), `doc: ${c}`);
+    }
+});
+
+Gio.Subprocess.new(['rm', '-rf', '--', tmp], Gio.SubprocessFlags.NONE).wait(null);
 
 print(`settings app unit tests: ${passed} passed, ${failed} failed`);
 System.exit(failed ? 1 : 0);

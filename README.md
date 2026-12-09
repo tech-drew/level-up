@@ -1,6 +1,6 @@
 ﻿# Level-Up
 
-**Level-Up** is a themed **Sway** desktop built on a minimal **Fedora Server 45**, using only Fedora's own repositories. One command installs it, and one command (`level-up-theme apply <name>`) changes the colors of the whole desktop. It comes with **Waybar**, **Fuzzel** menus, **Mako** notifications with low-battery alerts, a themed lock screen, screen sharing for Zoom, web calls and OBS, **Alacritty** with **Fastfetch**, **Zsh**, **Tmux**, **Neovim** with **LazyVim**, **btop** and a set of everyday apps.
+**Level-Up** is a themed **Sway** desktop built on a minimal **Fedora Server 45**, using only Fedora's own repositories. One command installs it, and one click (Level-Up Settings > Appearance) or one command (`level-up-theme apply <name>`) changes the colors of the whole desktop, from nine themes; you can pick your own wallpaper and lock-screen picture too. It comes with **Waybar**, **Fuzzel** menus, **Mako** notifications with low-battery alerts, a themed lock screen, screen sharing for Zoom, web calls and OBS, **Alacritty** with **Fastfetch**, **Zsh**, **Tmux**, **Neovim** with **LazyVim**, **btop** and a set of everyday apps.
 
 > **Version 3.0.0 is the Sway edition** for Fedora Server 45. The older Hyprland edition for Fedora KDE Plasma is kept in the `archive/hyprland` branch and the `v2.3-hyprland-final` tag.
 
@@ -32,7 +32,25 @@ Updates will be limited while I focus on other projects, though development may 
 
 ## Project Screenshots
 
-Level-Up Settings, the Sway edition's settings app (screenshots from the test virtual machine):
+Screenshots from the test virtual machine, in the Level-Up theme unless noted:
+
+![The desktop](project-screenshots/sway-desktop.png)  
+_The desktop: the menu and the clock on the left, the workspaces in the middle, the tray, network, sound and battery on the right._
+
+![Alacritty and Thunar](project-screenshots/sway-terminal-files.png)  
+_Alacritty with Fastfetch next to the Thunar file manager, tiled side by side._
+
+![btop](project-screenshots/sway-btop.png)  
+_btop in the theme's colors (Super+Escape)._
+
+![Fuzzel](project-screenshots/sway-launcher.png)  
+_The Fuzzel app launcher (Super+S)._
+
+![Appearance](project-screenshots/sway-settings-appearance.png)  
+_Level-Up Settings > Appearance: nine themes, and your own wallpaper and lock-screen picture._
+
+![Four themes](project-screenshots/sway-themes.webp)  
+_The same apps in Nord, Gruvbox Dark, Catppuccin Mocha and Solarized Light._
 
 ![Displays](project-screenshots/sway-settings-displays.png)  
 _Displays: drag the screens into place; after Apply, Level-Up asks whether to keep the change and goes back by itself after 15 seconds._

@@ -539,8 +539,8 @@ t_screen_chooser() {
 
 t_power_menu() {
     local s i out=""
-    s="$(stubs fuzzel swaylock swaymsg systemctl)"
-    for i in 0 1 2 3 4; do
+    s="$(stubs fuzzel swaylock swaymsg systemctl level-up-settings)"
+    for i in 0 1 2 3 4 5 6; do
         reset_calls
         echo "$i" > "$WORK/reply-fuzzel"
         env -u XDG_CONFIG_HOME HOME="$WORK/h" PATH="$s:$PATH" bash "$ROOT/bin/level-up-power-menu"
@@ -549,8 +549,8 @@ t_power_menu() {
     reset_calls
     PATH="$s:$PATH" bash "$ROOT/bin/level-up-power-menu"
     out+="$(calls | grep -vc '^fuzzel' || true)"
-    [[ "$out" == "swaylock -f -C $WORK/h/.config/level-up/theme/swaylock.conf|swaymsg exit|systemctl suspend|systemctl reboot|systemctl poweroff|0" ]] \
-        && pass "power menu: Lock (themed), Log out, Suspend, Restart, Shut down; Esc does nothing" \
+    [[ "$out" == "level-up-settings |level-up-settings --page appearance|swaylock -f -C $WORK/h/.config/level-up/theme/swaylock.conf|swaymsg exit|systemctl suspend|systemctl reboot|systemctl poweroff|0" ]] \
+        && pass "menu: Settings, Appearance, Lock (themed), Log out, Suspend, Restart, Shut down; Esc does nothing" \
         || fail "power menu: $out"
 }
 
@@ -610,8 +610,8 @@ t_desktop_configs() {
     else skip "Waybar modules (jq not installed)"; fi
     if have xmllint; then
         xmllint --noout "$c/Thunar/uca.xml" 2>/dev/null \
-            && [[ "$(grep -c '<unique-id>level-up-' "$c/Thunar/uca.xml")" == 2 ]] \
-            && pass "Thunar custom actions file is valid XML with 2 actions" || fail "Thunar uca.xml"
+            && [[ "$(grep -c '<unique-id>level-up-' "$c/Thunar/uca.xml")" == 4 ]] \
+            && pass "Thunar custom actions file is valid XML with 4 actions" || fail "Thunar uca.xml"
     else skip "Thunar uca.xml (xmllint not installed)"; fi
     missing=""
     while IFS= read -r m; do

@@ -46,7 +46,7 @@
 | Keys | Does |
 |---|---|
 | Super + L | Lock the screen |
-| Super + X | Power menu: Lock, Log out, Suspend, Restart, Shut down |
+| Super + X | Menu (also the power icon at the left of the bar): Settings, Appearance, Lock, Log out, Suspend, Restart, Shut down |
 | Super + Q | Log out (asks first) |
 | Super + N | Close the newest notification |
 | Super + Shift + N | Bring back the last notification |
