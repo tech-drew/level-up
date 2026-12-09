@@ -448,6 +448,12 @@ t_icons() {
     else
         fail "icons: did not switch back to Level-Up-A ($msg)"
     fi
+    msg="$(icons Papirus-Dark violet)" || true
+    if [[ "$(readlink "$data/icons/Level-Up")" == Level-Up-A && "$msg" == *"(unchanged)"* ]]; then
+        pass "icons: the same base and color again: nothing is rebuilt"
+    else
+        fail "icons: same colors rebuilt or switched ($msg)"
+    fi
     msg="$(ICON_SRC="$WORK/none" icons Papirus-Dark violet)" || true
     if [[ "$msg" == *"Papirus is not installed; skipped"* ]]; then
         pass "icons: without Papirus the step is skipped"
