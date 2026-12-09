@@ -190,7 +190,7 @@ The base configs must not set colors or fonts themselves, or they would override
 
 Tests live in `tests/theme-manager/` and run in the test VM only (`tests/theme-manager/run-in-vm.sh`; see its README).
 
-- **Unit tests** (`run.sh`, 41 checks): golden files for each theme, bad palettes are refused with nothing changed, applying twice changes nothing, switching away and back gives the same files, `list` and `current`, user themes win, unknown placeholders, `sway -C`, `fuzzel --check-config`, reload hooks and their exit codes, no hard-coded home paths or user names, ShellCheck.
+- **Unit tests** (`run.sh`, 62 checks): golden files for each of the nine themes, your own wallpaper and lock screen (copies, colors, back to the defaults, refused files, a deleted copy), bad palettes are refused with nothing changed, applying twice changes nothing, switching away and back gives the same files, `list` and `current`, user themes win, unknown placeholders, `sway -C`, `fuzzel --check-config`, reload hooks and their exit codes, no hard-coded home paths or user names, ShellCheck.
 - **Live test** (`live.sh`, 37 checks): a headless Sway session (Fedora Server 45 VM, snapshot `m1-apps`) with Waybar, Mako, two Alacritty windows (one running btop), Thunar, Fuzzel and swaylock. It applies `level-up`, then `daylight` while everything runs, and checks screen pixels against each palette and that no app restarted. Also run for level-up → midnight, midnight → daylight and daylight → level-up.
 
 What each app does on `apply`, as seen in the VM:

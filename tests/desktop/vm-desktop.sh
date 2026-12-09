@@ -770,7 +770,8 @@ fi
 
 # ---------------------------------------------------------------- end
 
-VM_USER="$U" "$VM" ssh 'sudo ausearch -m avc -ts boot 2>/dev/null || true' > "$OUT/selinux-denials.txt"
+# A time limit: once this ssh call hung for two hours.
+timeout 120 env VM_USER="$U" "$VM" ssh 'sudo ausearch -m avc -ts boot 2>/dev/null || true' < /dev/null > "$OUT/selinux-denials.txt" || echo "denied: could not read the audit log" >> "$OUT/selinux-denials.txt"
 if grep -q denied "$OUT/selinux-denials.txt"; then
     fail "SELinux denials since boot (see $OUT/selinux-denials.txt)"
 else

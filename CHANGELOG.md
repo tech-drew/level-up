@@ -6,6 +6,25 @@
 - Initial development began around July 2025. Early changes from the first couple of months were not consistently documented, as the project was not yet being actively tracked.
 - I'm new to GitHub, Linux, scripting and programming, so this changelog format may evolve as I learn.
 
+## 2026-12-08 14:32 - Appearance: themes, wallpaper, lock screen and the original bar
+
+An **Appearance** page in Level-Up Settings, six more themes, your own wallpaper and lock-screen picture, and Waybar back in the original Level-Up layout. Design: `docs/theme-manager.md`, `docs/settings-app.md`, `docs/desktop.md`.
+
+### Added:
+- **Six themes** from well-known color schemes (MIT, credits in `licenses/themes.txt`): Nord, Gruvbox Dark, Everforest, Catppuccin Mocha, Rose Pine (dark) and Solarized Light. Nine in all.
+- Level-Up Settings, **Appearance** (Super+I, or the menu): a card per theme drawn in its colors (click to use it), and pickers for the **wallpaper** and the **lock screen** picture, each with a way back to the default.
+- `level-up-theme wallpaper|lockscreen <image|#rrggbb|default>` and `level-up-theme backgrounds`. The image (PNG or JPEG) is copied into `~/.config/level-up/backgrounds/`; your choice stays when you change the theme; the lock screen shows the wallpaper unless you chose one for it.
+- Thunar: right-click a PNG or JPEG, **Set as Wallpaper** or **Set as Lock Screen** (`level-up-background`, with a notification). These were in the v2 brief but missing from v3.0.0.
+- The menu (Super+X, or the power icon) starts with **Settings** and **Appearance**.
+
+### Updated:
+- **Waybar** is back to the original layout: the menu and the clock on the left, the workspaces in the middle, the tray, network, sound and battery on the right; bold text, numbers before icons. The brightness, CPU, memory, keep-awake, Bluetooth and launcher modules are gone (the brightness keys still work; Bluetooth Manager is in the app launcher).
+- Docs: README, INSTALL, `desktop.md`, `settings-app.md`, `theme-manager.md`, `keybindings.md`.
+
+### Verified (VM, two screens):
+- `vm-e2e.sh` from `clean-install`: 20/20 (both users). `tests/theme-manager/run.sh`: 62 passed (golden files for all nine themes; 12 new checks for wallpaper and lock screen). `run-in-vm.sh`: RESULT_UNIT.
+- `vm-desktop.sh`: the full run for `lvtest` (all earlier checks still pass), and `--only appearance` for both users: the bar's layout, a theme card clicked in the window turns the bar orange (Gruvbox), a wallpaper picked in the window's file picker, a lock-screen picture from Thunar's action (notification, and the locked screen shows it), back to the defaults.
+
 ## 2026-12-08 12:09 - Maintenance: automatic updates and backups (milestone M5)
 
 Automatic updates with Fedora's dnf5-automatic, and daily restic backups of `/home` and `/etc`, both switched on the new **Maintenance** page of Level-Up Settings. Design: `docs/maintenance.md`.
