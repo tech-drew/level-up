@@ -1,8 +1,8 @@
-# Open items (2026-12-08, after v3.1.0)
+# Open items (2026-12-08, v3.2.0 pull request open)
 
 ## Owner (real hardware)
 
-- Tags `v3.0.0` (4dba39e) and `v3.1.0` (5f55b04) on `main`: only with the owner's OK.
+- Merge the v3.2.0 pull request (Papirus icons). No tags: the owner said they are not needed.
 - Zoom screen-share test: the notes workspace's `projects/level-up/zoom-test-checklist.md`.
 - NVIDIA module on a real NVIDIA card (D-018; tested in the VM with a fake card only).
 - Power modes (Level-Up Settings > Power): check that Power saver / Performance change something on a real laptop (the VM only has the placeholder driver).

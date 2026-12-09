@@ -1,10 +1,11 @@
-# Git state (2026-12-08, after the v3.1.0 release)
+# Git state (2026-12-08, v3.2.0 pull request open)
 
 - **Remote:** `git@github.com:tech-drew/level-up.git`. SSH authenticates as `tech-drew`. `gh` works on the laptop (signed in as the owner).
 - **Shared checkout:** `github/level-up/` in the notes workspace, still on `feature/installer` (merged). Other sessions may use it, so don't switch branches there. Work in your own worktree: `git -C github/level-up worktree add -b feature/<name> <path> origin/develop`, with `<path>` under `.scratch/level-up-v2/`. Its working copy of `docs/` is old; read current files with `git show origin/develop:<file>`.
 - **`develop`:** pushed; has everything on `main` (merged back after v3.0.0 and v3.1.0). History: `git log --oneline --first-parent origin/develop` (one line per merge).
 - **Merging:** in a temporary worktree of `develop`: `git merge --no-ff -F <msgfile> feature/<name>`, then `git push origin develop`, then `git worktree remove <path>`. The push prints "Bypassed rule violations ... must be made through a pull request": expected (owner key).
 - **`main`:** v3.1.0, merged from `release/v3.1.0` by pull request #47 (5f55b04); v3.0.0 was #46 (4dba39e). Changes only through a `release/*` pull request, merged with the owner's OK (#47: the owner asked for it). Protection: pull request required, 0 reviews, branch up to date; admins not enforced. The "Workers Builds: level-up" check (Cloudflare) fails on `main` and is not required.
-- **Tags:** none yet for v3.0.0 or v3.1.0 (owner's OK needed). `v2.3-hyprland-final` exists.
+- **Tags:** none for v3.x; the owner said they are not needed (2026-12-08). `v2.3-hyprland-final` exists.
+- **Open release:** `release/v3.2.0` (Papirus icons), pull request #48 to `main`, not merged (the owner merges it).
 - **Backups of the Hyprland edition (do not change):** tag `v2.3-hyprland-final` and branch `archive/hyprland` = old `main` (656c44e); branch `archive/hyprland-develop` = old `develop` (621745e).
-- **Local leftovers, merged, safe to delete:** branches `feature/installer`, `feature/nvidia`, `feature/theme-manager`, `feature/desktop-polish`, `feature/settings-app`, `feature/maintenance`, `feature/appearance`, `feature/screenshots`; worktrees `.scratch/level-up-v2/m3`, `m4`, `m5`, `m6`, `appearance`, `screenshots`. Remote `release/v3.0.0` and `release/v3.1.0` are merged.
+- **Local leftovers, merged, safe to delete:** branches `feature/installer`, `feature/nvidia`, `feature/theme-manager`, `feature/desktop-polish`, `feature/settings-app`, `feature/maintenance`, `feature/appearance`, `feature/screenshots`, `feature/icon-theme`; worktrees `.scratch/level-up-v2/m3`, `m4`, `m5`, `m6`, `appearance`, `screenshots`, `icons` (on `release/v3.2.0`). Remote `release/v3.0.0` and `release/v3.1.0` are merged.

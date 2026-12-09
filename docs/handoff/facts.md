@@ -63,3 +63,10 @@ One fact per line; grep by package or tool. Full version list: the notes workspa
 - btop's fastest `update_ms` is 100; `XDG_CONFIG_HOME=<dir> btop` runs it with another config.
 - Waybar 0.16 icons: the installer test refuses raw Private Use Area characters in `configs/`; write them as `\uXXXX` in `config.jsonc`.
 - GitHub shows lossless WebP in a README; the four-theme collage is a quarter of the PNG's size.
+
+## Icons (v3.2.0)
+
+- Papirus 20250501 in Fedora 45: `papirus-icon-theme` (Papirus, 217 MB), `-dark` (Papirus-Dark), `-light` (Papirus-Light); repo `fedora`; only requires `/bin/sh`. Papirus-Dark's index.theme inherits `breeze-dark,hicolor`, so Level-Up's icon theme inherits `Papirus-Dark,Papirus,hicolor`.
+- Papirus's places folders hold about 26,000 entries; `folder.svg` -> `folder-blue.svg`, and some go through a second link (`folder-videos.svg` -> `folder-video.svg` -> `folder-blue-video.svg`). 25 colors: `folder-<color>*.svg`, `user-<color>-*.svg`.
+- About 1,440 links make a full folder recolor (all sizes). `ln` once per link is most of the step's second; a `readlink` per icon took over 15 s.
+- A bash `[[ =~ ]]` pattern with quoted parts matches those parts literally (`'Level-Up-[AB]'` never matched): put the pattern in a variable.

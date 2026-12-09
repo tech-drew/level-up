@@ -1,6 +1,6 @@
 # Session Handoff - Level-Up (Sway Edition)
 
-**Saved:** 2026-12-08, v3.1.0 released (Appearance: nine themes, own wallpaper and lock screen, original bar layout, README screenshots). **Next:** nothing in progress. With the owner's OK, tag `v3.0.0` (4dba39e) and `v3.1.0` (5f55b04) on `main`; then the owner's real-hardware checks (`docs/handoff/open-items.md`).
+**Saved:** 2026-12-08, v3.2.0 pull request open (Papirus icons with folders in each theme's color). **Next:** the owner merges it; then `vm-e2e.sh --github main` from `clean-install`, `main` merged back into `develop`, VM snapshot. No tags: the owner said they are not needed.
 **Resume with:** "Read `docs/SESSION_HANDOFF.md` and resume."
 
 ## How to use this handoff (keep context small)
@@ -14,7 +14,7 @@
 | File | What | Grep for |
 |---|---|---|
 | `docs/handoff/git-state.md` | Branches, worktrees, backups, protection | `develop`, `main`, `worktree`, `archive` |
-| `docs/handoff/milestones.md` | What M0 to M6 and v3.1.0 built (with file paths), last VM results | `M4`, `M5`, `v3.1.0`, a feature name |
+| `docs/handoff/milestones.md` | What M0 to M6, v3.1.0 and v3.2.0 built (with file paths), last VM results | `M4`, `M5`, `v3.1.0`, a feature name |
 | `docs/handoff/conventions.md` | Git, commits, CHANGELOG, installer rules, filing in the notes workspace | `install_file`, `LU_PKGS`, `CHANGELOG`, `journal` |
 | `docs/handoff/vm-testing.md` | VM snapshots, test commands, test-automation tricks | `snapshot`, `vm-e2e`, `session.sh`, `send-key`, `zsh` |
 | `docs/handoff/facts.md` | Fedora 45 facts and versions learned in the VM | a package or tool name |
@@ -34,21 +34,21 @@ In the notes workspace (the "Second Brain" folder, outside this repo), grep thes
 
 ## 1. Active git state
 
-`main` is v3.1.0 (pull request #47, 5f55b04). `develop` has everything on `main` (merged back). No tags yet for v3.0.0 or v3.1.0. The shared checkout `github/level-up/` is still on `feature/installer`: work in your own `git worktree` of `develop`. Details: `docs/handoff/git-state.md`.
+`main` is v3.1.0 (pull request #47, 5f55b04). `develop` has `main` plus v3.2.0 (Papirus icons, merge 70ddb2d). `release/v3.2.0` is pushed with its pull request #48 open, not merged. No tags (not needed). The shared checkout `github/level-up/` is still on `feature/installer`: work in your own `git worktree` of `develop`. Details: `docs/handoff/git-state.md`.
 
 ## 2. Completed milestones
 
-M0 VM tooling, M1 Theme Manager, M2 installer (+ optional NVIDIA module), M3 desktop polish and screen sharing, M4 Level-Up Settings, M5 automatic updates and backups, M6 release v3.0.0, and v3.1.0: the Appearance page (nine themes, your own wallpaper and lock screen, Thunar actions), Waybar in the original layout, README screenshots (`tests/vm/readme-shots.sh`). All tested in the VM. Details: `docs/handoff/milestones.md`.
+M0 VM tooling, M1 Theme Manager, M2 installer (+ optional NVIDIA module), M3 desktop polish and screen sharing, M4 Level-Up Settings, M5 automatic updates and backups, M6 release v3.0.0, and v3.1.0: the Appearance page (nine themes, your own wallpaper and lock screen, Thunar actions), Waybar in the original layout, README screenshots (`tests/vm/readme-shots.sh`). v3.2.0 (pull request open): Papirus icons with the folders in each theme's color, built by the Theme Manager's `icons` step. All tested in the VM. Details: `docs/handoff/milestones.md`.
 
 ## 3. Architectural decisions
 
-Recorded in the notes workspace's `DECISIONS.md` (D-002 to D-025); grep for the topic. Recent: the bar layout of the original Level-Up (D-023), your own wallpaper and lock screen as copies in `~/.config/level-up/backgrounds/` that survive theme changes (D-024), six themes from well-known MIT color schemes (D-025). Rules for adding to the installer: `docs/handoff/conventions.md`.
+Recorded in the notes workspace's `DECISIONS.md` (D-002 to D-026); grep for the topic. Recent: Papirus icons with theme-colored folders instead of the Level-Up icon theme (D-026), the bar layout of the original Level-Up (D-023), your own wallpaper and lock screen as copies in `~/.config/level-up/backgrounds/` that survive theme changes (D-024), six themes from well-known MIT color schemes (D-025). Rules for adding to the installer: `docs/handoff/conventions.md`.
 
-## 4. Exact next step - after the v3.1.0 release
+## 4. Exact next step - v3.2.0 waits for the owner
 
-Nothing is in progress. v3.1.0 passed in the VM: upgrade from v3.0.0, the real one-liner from `release/v3.1.0` and from `main` (`vm-e2e.sh --github main`), the live desktop test for both users and the unit tests. VM snapshot `v3.1.0-release`.
+The v3.2.0 pull request (#48, `release/v3.2.0` → `main`) is open; the owner asked only to submit it. Its tests passed in the VM (see the CHANGELOG's v3.2.0 entry). Don't merge it yourself.
 
-**Needs the owner's OK:** the tags `v3.0.0` (4dba39e) and `v3.1.0` (5f55b04) on `main`.
+**After the owner merges it:** `tests/installer/vm-e2e.sh --github main` from `clean-install`, then merge `main` back into `develop` (`--no-ff`), push, shut the VM down and take snapshot `v3.2.0-release`. Record it in the CHANGELOG's v3.2.0 entry and here.
 
 **Then:** whatever the owner asks next; open items and real-hardware checks are in `docs/handoff/open-items.md`. To re-take the README screenshots after a look change: `tests/vm/readme-shots.sh`.
 
