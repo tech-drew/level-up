@@ -25,9 +25,9 @@
 #               prompts), "Back up now", a restore, the backup timer firing (a test
 #               drop-in), "level-up-settings updates on", a check-only dnf5-automatic run
 #   appearance  the bar's layout; Level-Up Settings, Appearance: a theme card clicked in the
-#               window (the bar changes color), a wallpaper picked in the window's file
-#               picker, a lock-screen image from Thunar's action (notification, and the
-#               locked screen shows it); back to the defaults
+#               window (the bar changes color, the icons get its folder color), a wallpaper
+#               picked in the window's file picker, a lock-screen image from Thunar's
+#               action (notification, and the locked screen shows it); back to the defaults
 #
 # The screens: left "Virtual-2" 1024x768, solid green; right "Virtual-1" 1280x800.
 # The VM's second screen needs the kernel setting video=Virtual-2:...e (no viewer is
@@ -696,6 +696,13 @@ if want appearance; then
                 pass "appearance: the Gruvbox card in the window changes the theme; the bar is orange (appearance-gruvbox.png)"
             else
                 fail "appearance: Gruvbox applied, but the bar is #$p (want #fe8019)"
+            fi
+            # Icons follow the theme: GTK uses a Level-Up slot whose folders are Papirus's orange ones.
+            icons="$(in_session 'echo "$(gsettings get org.gnome.desktop.interface icon-theme) $(readlink "$(readlink -f ~/.local/share/icons/Level-Up)/48x48/places/folder.svg")"')"
+            if [[ "$icons" =~ ^'Level-Up-[AB]'\ /usr/share/icons/Papirus/48x48/places/folder-orange\.svg$ ]]; then
+                pass "appearance: the icons follow the theme (Papirus, orange folders for Gruvbox)"
+            else
+                fail "appearance: icon theme and folder after Gruvbox: $icons"
             fi
         else
             fail "appearance: clicking the Gruvbox card did not change the theme ($(in_session 'level-up-theme current'))"
