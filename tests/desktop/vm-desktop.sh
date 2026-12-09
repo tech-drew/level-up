@@ -699,7 +699,8 @@ if want appearance; then
             fi
             # Icons follow the theme: GTK uses a Level-Up slot whose folders are Papirus's orange ones.
             icons="$(in_session 'echo "$(gsettings get org.gnome.desktop.interface icon-theme) $(readlink "$(readlink -f ~/.local/share/icons/Level-Up)/48x48/places/folder.svg")"')"
-            if [[ "$icons" =~ ^'Level-Up-[AB]'\ /usr/share/icons/Papirus/48x48/places/folder-orange\.svg$ ]]; then
+            re="^'Level-Up-[AB]' /usr/share/icons/Papirus/48x48/places/folder-orange\.svg$"
+            if [[ "$icons" =~ $re ]]; then
                 pass "appearance: the icons follow the theme (Papirus, orange folders for Gruvbox)"
             else
                 fail "appearance: icon theme and folder after Gruvbox: $icons"
