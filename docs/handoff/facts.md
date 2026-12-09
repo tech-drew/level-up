@@ -52,3 +52,14 @@ One fact per line; grep by package or tool. Full version list: the notes workspa
 - pkexec exits 126 when the password window is closed and 127 when polkit refuses. Its polkit subject is the calling process, so `auth_admin_keep` covers later calls from the same window.
 - restic `backup --json` ends with a `message_type: "summary"` line; exit 3 means a snapshot was made but some files could not be read. Restore keeps owners and modes.
 - The VM's `/home` and `/var/lib` are on the same disk (LVM root): the Maintenance page shows its same-disk warning there.
+
+## Appearance and screenshots (v3.1.0)
+
+- GTK4 `Gtk.FileDialog` without a sandbox opens GTK's own file chooser inside the app (same app_id), not the portal; only a sandbox or `GDK_DEBUG=portals` uses xdg-desktop-portal-gtk.
+- `swaymsg seat seat0 cursor press button5` scrolls a GTK page only about 12 pixels; a wheel click from the VM's PS/2 mouse (`mouse_set`, `mouse_move 0 0 -1` over QEMU's monitor) scrolls about 74 (`mouse_wheel` in `vm-desktop.sh`).
+- swaymsg reads `--custom` as its own option: pass the command as one argument (`swaymsg "output X mode --custom 2560x1600@60Hz"`). virtio-gpu takes 2560x1600.
+- `level-up-theme apply` reloads Sway, which drops output changes made with swaymsg: set them again afterwards.
+- With passt (the VM's user networking) the guest gets the host's LAN address; btop's network box shows it, so keep it out of public screenshots.
+- btop's fastest `update_ms` is 100; `XDG_CONFIG_HOME=<dir> btop` runs it with another config.
+- Waybar 0.16 icons: the installer test refuses raw Private Use Area characters in `configs/`; write them as `\uXXXX` in `config.jsonc`.
+- GitHub shows lossless WebP in a README; the four-theme collage is a quarter of the PNG's size.

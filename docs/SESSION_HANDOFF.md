@@ -1,6 +1,6 @@
 # Session Handoff - Level-Up (Sway Edition)
 
-**Saved:** 2026-12-08, M6 done. **Next:** with the owner's OK, tag `v3.0.0` on `main` and merge `main` back into `develop`.
+**Saved:** 2026-12-08, v3.1.0 released (Appearance: nine themes, own wallpaper and lock screen, original bar layout, README screenshots). **Next:** nothing in progress. With the owner's OK, tag `v3.0.0` (4dba39e) and `v3.1.0` (5f55b04) on `main`; then the owner's real-hardware checks (`docs/handoff/open-items.md`).
 **Resume with:** "Read `docs/SESSION_HANDOFF.md` and resume."
 
 ## How to use this handoff (keep context small)
@@ -14,7 +14,7 @@
 | File | What | Grep for |
 |---|---|---|
 | `docs/handoff/git-state.md` | Branches, worktrees, backups, protection | `develop`, `main`, `worktree`, `archive` |
-| `docs/handoff/milestones.md` | What M0 to M5 built (with file paths), M6 done criteria | `M4`, `M5`, `M6`, a feature name |
+| `docs/handoff/milestones.md` | What M0 to M6 and v3.1.0 built (with file paths), last VM results | `M4`, `M5`, `v3.1.0`, a feature name |
 | `docs/handoff/conventions.md` | Git, commits, CHANGELOG, installer rules, filing in the notes workspace | `install_file`, `LU_PKGS`, `CHANGELOG`, `journal` |
 | `docs/handoff/vm-testing.md` | VM snapshots, test commands, test-automation tricks | `snapshot`, `vm-e2e`, `session.sh`, `send-key`, `zsh` |
 | `docs/handoff/facts.md` | Fedora 45 facts and versions learned in the VM | a package or tool name |
@@ -29,28 +29,28 @@ In the notes workspace (the "Second Brain" folder, outside this repo), grep thes
 - No user names or `/home/...` paths in shipped files.
 - Test in the VM only (`tests/vm/vm.sh`). Never install or test on the developer's laptop. Check every package with `dnf info` in the VM.
 - Conventional Commits, 72 characters or fewer, with the trailer `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- `feature/*` from `develop`, merged back with `git merge --no-ff -F <file>`, then pushed. Never push or merge to `main`; the M6 pull request needs the owner's OK.
+- `feature/*` from `develop`, merged back with `git merge --no-ff -F <file>`, then pushed. `main` changes only through a `release/*` pull request (`docs/releasing.md`), merged only with the owner's OK; never push to `main`.
 - Don't close or comment on GitHub issues. Never put secrets in files or chat.
 
 ## 1. Active git state
 
-`develop` is pushed and has all of M0 to M5 (see `git log --first-parent origin/develop`). `main` is untouched (656c44e). The shared checkout `github/level-up/` is still on `feature/installer`: work in your own `git worktree` of `develop`. Details: `docs/handoff/git-state.md`.
+`main` is v3.1.0 (pull request #47, 5f55b04). `develop` has everything on `main` (merged back). No tags yet for v3.0.0 or v3.1.0. The shared checkout `github/level-up/` is still on `feature/installer`: work in your own `git worktree` of `develop`. Details: `docs/handoff/git-state.md`.
 
 ## 2. Completed milestones
 
-M0 VM tooling, M1 Theme Manager, M2 installer (+ optional NVIDIA module), M3 desktop polish and screen sharing, M4 Level-Up Settings (`docs/settings-app.md`), M5 automatic updates and restic backups (`docs/maintenance.md`). All tested in the VM. Details: `docs/handoff/milestones.md`.
+M0 VM tooling, M1 Theme Manager, M2 installer (+ optional NVIDIA module), M3 desktop polish and screen sharing, M4 Level-Up Settings, M5 automatic updates and backups, M6 release v3.0.0, and v3.1.0: the Appearance page (nine themes, your own wallpaper and lock screen, Thunar actions), Waybar in the original layout, README screenshots (`tests/vm/readme-shots.sh`). All tested in the VM. Details: `docs/handoff/milestones.md`.
 
 ## 3. Architectural decisions
 
-Recorded in the notes workspace's `DECISIONS.md` (D-002 to D-022); grep for the topic. Recent: the settings app (D-004, D-021), maintenance through one root helper run by pkexec, updates on and backups off by default (D-022). Rules for adding to the installer: `docs/handoff/conventions.md`.
+Recorded in the notes workspace's `DECISIONS.md` (D-002 to D-025); grep for the topic. Recent: the bar layout of the original Level-Up (D-023), your own wallpaper and lock screen as copies in `~/.config/level-up/backgrounds/` that survive theme changes (D-024), six themes from well-known MIT color schemes (D-025). Rules for adding to the installer: `docs/handoff/conventions.md`.
 
-## 4. Exact next step - after the v3.0.0 release
+## 4. Exact next step - after the v3.1.0 release
 
-M6 is done: pull request #46 (`release/v3.0.0` → `main`) merged by the owner (4dba39e); the real one-liner from `main` passed from `clean-install` (`vm-e2e.sh --github main` 20/20). VM snapshot `m6-release`. Pull requests had been turned off for the repository; the owner had them turned on. `gh` is installed and signed in on the laptop.
+Nothing is in progress. v3.1.0 passed in the VM: upgrade from v3.0.0, the real one-liner from `release/v3.1.0` and from `main` (`vm-e2e.sh --github main`), the live desktop test for both users and the unit tests. VM snapshot `v3.1.0-release`.
 
-**Still needs the owner's OK:** the tag `v3.0.0` on `main`, and merging `main` back into `develop` (`--no-ff`) so `develop` has the release docs and CHANGELOG.
+**Needs the owner's OK:** the tags `v3.0.0` (4dba39e) and `v3.1.0` (5f55b04) on `main`.
 
-**Known, outside this project:** the Cloudflare "Workers Builds: level-up" check fails on `main` (it did before the release).
+**Then:** whatever the owner asks next; open items and real-hardware checks are in `docs/handoff/open-items.md`. To re-take the README screenshots after a look change: `tests/vm/readme-shots.sh`.
 
 ## At about 180k tokens
 
