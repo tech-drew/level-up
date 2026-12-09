@@ -6,6 +6,13 @@
 - Initial development began around July 2025. Early changes from the first couple of months were not consistently documented, as the project was not yet being actively tracked.
 - I'm new to GitHub, Linux, scripting and programming, so this changelog format may evolve as I learn.
 
+## 2026-12-08 16:45 - README screenshots of the Sway edition
+
+### Added:
+- Six screenshots in the README, taken in the test VM at 2560x1600 like the Hyprland edition's: the desktop, Alacritty with Fastfetch next to Thunar, btop, the Fuzzel launcher, Level-Up Settings > Appearance, and the same two apps in four themes (`project-screenshots/sway-*`).
+- `tests/vm/readme-shots.sh`: re-takes them in the VM (one big screen, default theme and wallpaper; btop's network box hidden because in the VM it shows the host's LAN address).
+
+
 ## 2026-12-08 14:32 - Appearance: themes, wallpaper, lock screen and the original bar
 
 An **Appearance** page in Level-Up Settings, six more themes, your own wallpaper and lock-screen picture, and Waybar back in the original Level-Up layout. Design: `docs/theme-manager.md`, `docs/settings-app.md`, `docs/desktop.md`.

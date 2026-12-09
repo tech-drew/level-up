@@ -32,7 +32,25 @@ Updates will be limited while I focus on other projects, though development may 
 
 ## Project Screenshots
 
-Level-Up Settings, the Sway edition's settings app (screenshots from the test virtual machine):
+Screenshots from the test virtual machine, in the Level-Up theme unless noted:
+
+![The desktop](project-screenshots/sway-desktop.png)  
+_The desktop: the menu and the clock on the left, the workspaces in the middle, the tray, network, sound and battery on the right._
+
+![Alacritty and Thunar](project-screenshots/sway-terminal-files.png)  
+_Alacritty with Fastfetch next to the Thunar file manager, tiled side by side._
+
+![btop](project-screenshots/sway-btop.png)  
+_btop in the theme's colors (Super+Escape)._
+
+![Fuzzel](project-screenshots/sway-launcher.png)  
+_The Fuzzel app launcher (Super+S)._
+
+![Appearance](project-screenshots/sway-settings-appearance.png)  
+_Level-Up Settings > Appearance: nine themes, and your own wallpaper and lock-screen picture._
+
+![Four themes](project-screenshots/sway-themes.webp)  
+_The same apps in Nord, Gruvbox Dark, Catppuccin Mocha and Solarized Light._
 
 ![Displays](project-screenshots/sway-settings-displays.png)  
 _Displays: drag the screens into place; after Apply, Level-Up asks whether to keep the change and goes back by itself after 15 seconds._
