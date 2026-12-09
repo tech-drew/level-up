@@ -4,9 +4,11 @@
 
 After installing Level-Up, you may want to learn more about Linux or install Nvidia drivers. Below are some trusted resources to help you on your Linux journey.
 
-- Hyprland Wiki  
-  https://wiki.hypr.land/  
-  The official Hyprland documentation. Highly recommended for learning about configuration options, environment variables, animation settings, and troubleshooting.
+- Sway Wiki  
+  https://github.com/swaywm/sway/wiki  
+  The official Sway wiki. Good for configuration options, environment variables and troubleshooting. `man 5 sway` has every config command.
+
+- NVIDIA: Level-Up's installer offers NVIDIA's own driver when it finds an NVIDIA card ([installer.md](installer.md), "NVIDIA"). The guide below explains the background.
 
 - NVIDIA Driver Installation Guide for Fedora  
   https://www.if-not-true-then-false.com/2015/fedora-nvidia-guide/#11-check-is-your-nvidia-card-supported  

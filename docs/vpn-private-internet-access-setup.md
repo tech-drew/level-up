@@ -1,4 +1,6 @@
 # Private Internet Access Fedora Hyprland Setup
+> Written for the Hyprland edition (Fedora 42). On the Sway edition, start the client from `~/.config/sway/config.d/` (for example `exec /opt/piavpn/bin/pia-client --quiet`) instead of `hyprland.conf`. PIA's installer is a third-party program, not a Fedora package.
+
 This guide explains how to install and configure Private Internet Access (PIA) on Fedora 42 with Hyprland, ensuring the VPN service starts automatically and integrates with your workflow.
 
 ## Part 1: Download the VPN Installer

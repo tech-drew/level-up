@@ -25,6 +25,27 @@ An **Appearance** page in Level-Up Settings, six more themes, your own wallpaper
 - `vm-e2e.sh` from `clean-install`: 20/20 (both users). `tests/theme-manager/run.sh`: 62 passed (golden files for all nine themes; 12 new checks for wallpaper and lock screen). `run-in-vm.sh`: 98 passed, 0 failed, 2 skipped (NVIDIA names, ShellCheck: run on the host).
 - `vm-desktop.sh`: the full run for `lvtest` (all earlier checks still pass), and `--only appearance` for both users: the bar's layout, a theme card clicked in the window turns the bar orange (Gruvbox), a wallpaper picked in the window's file picker, a lock-screen picture from Thunar's action (notification, and the locked screen shows it), back to the defaults.
 
+## 2026-12-08 12:13 - Version 3.0.0: the Sway edition (release, milestone M6)
+
+Level-Up 3.0.0 replaces the Hyprland edition for Fedora KDE Plasma with a Sway desktop on a minimal Fedora Server 45, installed by one command and built only from Fedora's own repositories. The Hyprland edition is kept in the `archive/hyprland` branch and the `v2.3-hyprland-final` tag. The entries below (M1 to M5) have the details.
+
+### Added:
+- **One-line install** (`setup.sh`, `install.sh`): Fedora packages only, safe to re-run, keeps your edited configs; greetd + tuigreet login; optional NVIDIA driver from RPM Fusion's NVIDIA repository only (M2).
+- **Theme Manager** (`level-up-theme`): three themes that recolor Sway, Waybar, Fuzzel, swaylock, Mako, GTK, Alacritty and btop at once (M1).
+- **Desktop**: Waybar, power menu, window switcher, battery alerts, password prompts (mate-polkit), auto-lock, screenshots, and screen sharing with a picker that names each screen (M3).
+- **Level-Up Settings** (Super+I): displays (drag to arrange, rotate, duplicate), keyboard shortcuts, power modes, lock times (M4), and automatic updates and daily backups of `/home` and `/etc` (M5).
+- Docs: `docs/releasing.md` (how a version reaches `main`); new screenshots in `project-screenshots/`.
+
+### Updated:
+- README (status, screenshots, known limits), `docs/branches.md` (current branches), `docs/post-install-resources.md` (Sway wiki, NVIDIA note); the VPN and SSH guides say they were written for the Hyprland edition.
+
+### Removed:
+- The Hyprland edition's configs (since M1; kept in `archive/hyprland`).
+
+### Verified (VM):
+- `release/v3.0.0` (2e9b0b0) from `clean-install` with the real one-liner from GitHub (`vm-e2e.sh --github release/v3.0.0`): 20/20 for two users; `vm-desktop.sh` 32/32 for each user; `run-in-vm.sh` 93 passed, 1 skipped (NVIDIA names), ShellCheck clean.
+- Not yet: the same one-liner from `main` (after the pull request is merged).
+
 ## 2026-12-08 12:09 - Maintenance: automatic updates and backups (milestone M5)
 
 Automatic updates with Fedora's dnf5-automatic, and daily restic backups of `/home` and `/etc`, both switched on the new **Maintenance** page of Level-Up Settings. Design: `docs/maintenance.md`.
